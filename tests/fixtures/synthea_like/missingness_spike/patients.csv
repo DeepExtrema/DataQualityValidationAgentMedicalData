@@ -1,0 +1,9 @@
+Id,BIRTHDATE,DEATHDATE,SSN,DRIVERS,PASSPORT,PREFIX,FIRST,LAST,GENDER
+patient_001,1965-03-15,,,,,Mr.,John,Smith,M
+patient_002,,,,,,Ms.,Jane,Doe,F
+patient_003,1952-11-08,2023-06-15,,,,,Robert,Williams,M
+patient_004,,,,,,,Maria,Garcia,
+patient_005,1985-09-12,,,,,,David,Brown,M
+patient_006,,,,,,,,Jones,
+patient_007,,,,,,,,Brown,
+

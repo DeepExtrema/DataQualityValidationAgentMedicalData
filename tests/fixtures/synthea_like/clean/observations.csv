@@ -1,0 +1,20 @@
+DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE
+2023-01-15,patient_001,enc_001,8480-6,Systolic Blood Pressure,120,mmHg,numeric
+2023-01-15,patient_001,enc_001,8462-4,Diastolic Blood Pressure,80,mmHg,numeric
+2023-01-15,patient_001,enc_001,8310-5,Body Temperature,98.6,degF,numeric
+2023-01-15,patient_001,enc_001,29463-7,Body Weight,185,lb,numeric
+2023-01-15,patient_001,enc_001,8302-2,Body Height,70,in,numeric
+2023-02-20,patient_002,enc_002,8480-6,Systolic Blood Pressure,118,mmHg,numeric
+2023-02-20,patient_002,enc_002,8462-4,Diastolic Blood Pressure,76,mmHg,numeric
+2023-02-20,patient_002,enc_002,2339-0,Glucose,95,mg/dL,numeric
+2023-02-20,patient_002,enc_002,2085-9,HDL Cholesterol,55,mg/dL,numeric
+2023-03-10,patient_003,enc_003,8480-6,Systolic Blood Pressure,145,mmHg,numeric
+2023-03-10,patient_003,enc_003,8462-4,Diastolic Blood Pressure,92,mmHg,numeric
+2023-03-10,patient_003,enc_003,33914-3,eGFR,45,mL/min,numeric
+2023-04-05,patient_004,enc_004,8480-6,Systolic Blood Pressure,115,mmHg,numeric
+2023-04-05,patient_004,enc_004,8462-4,Diastolic Blood Pressure,72,mmHg,numeric
+2023-04-05,patient_004,enc_004,4548-4,Hemoglobin A1c,5.4,%,numeric
+2023-05-18,patient_005,enc_005,8480-6,Systolic Blood Pressure,128,mmHg,numeric
+2023-05-18,patient_005,enc_005,8462-4,Diastolic Blood Pressure,84,mmHg,numeric
+2023-05-18,patient_005,enc_005,2093-3,Total Cholesterol,195,mg/dL,numeric
+

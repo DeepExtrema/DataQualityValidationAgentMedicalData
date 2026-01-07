@@ -1,0 +1,7 @@
+{
+  "feature_name": "patient_age",
+  "anomaly_type": "SCHEMA_MISSING_COLUMN",
+  "severity": "ERROR",
+  "description": "Expected column 'patient_age' not found in dataset"
+}
+

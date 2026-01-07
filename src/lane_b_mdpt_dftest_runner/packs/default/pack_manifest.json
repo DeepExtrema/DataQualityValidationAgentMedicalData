@@ -1,0 +1,10 @@
+{
+  "pack_id": "default",
+  "diagnosis": "General",
+  "region": "US",
+  "coding": "SNOMED-CT",
+  "pack_version": "sha256:bd94ad932c7522b5a9b1502cca2d13ae",
+  "entrypoint": "data_eval_default.py",
+  "expected_outputs": ["test_results_*.json"]
+}
+

@@ -1,0 +1,50 @@
+# Ruff configuration for DQV Agent
+target-version = "py311"
+line-length = 100
+
+exclude = [
+    ".git",
+    ".mypy_cache",
+    ".ruff_cache",
+    "__pycache__",
+    "mdpt-main",
+    "build",
+    "dist",
+    ".venv",
+    "venv",
+]
+
+[lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "ARG",    # flake8-unused-arguments
+    "SIM",    # flake8-simplify
+    "TCH",    # flake8-type-checking
+    "PTH",    # flake8-use-pathlib
+    "RUF",    # Ruff-specific rules
+    "ANN",    # flake8-annotations (for strict typing)
+]
+
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # do not perform function calls in argument defaults
+    "ANN101", # missing type annotation for self
+    "ANN102", # missing type annotation for cls
+    "ANN401", # dynamically typed expressions (Any)
+]
+
+[lint.isort]
+known-first-party = ["src", "contracts", "protocols", "observability"]
+force-single-line = false
+lines-after-imports = 2
+
+[lint.per-file-ignores]
+"tests/*" = ["ANN", "ARG"]  # Relaxed annotations in tests
+"__init__.py" = ["F401"]    # Unused imports in __init__ files
+

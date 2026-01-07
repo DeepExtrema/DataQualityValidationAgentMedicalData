@@ -1,0 +1,41 @@
+# Ignore Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+
+# Ignore local dev files
+.git/
+.gitignore
+.env
+.env.*
+*.md
+!README.md
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+.cursor/
+
+# Ignore test artifacts
+.pytest_cache/
+.coverage
+coverage.json
+htmlcov/
+.hypothesis/
+
+# Ignore Docker files
+Dockerfile*
+docker-compose*
+
+# Ignore plan files
+*.plan.md
+

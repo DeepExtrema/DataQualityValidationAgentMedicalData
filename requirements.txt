@@ -1,0 +1,21 @@
+# Generated from pyproject.toml - pinned for Docker builds
+# Core dependencies
+pydantic>=2.0,<3.0
+pandas>=1.0,<2.0
+pyarrow>=10.0,<11.0
+tensorflow-data-validation>=1.15.0,<2.0
+dftest==0.4.0
+fsspec>=2024.0.0
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+structlog>=24.0.0
+
+# Dev dependencies
+pytest>=8.0,<9.0
+pytest-cov>=4.0,<6.0
+hypothesis>=6.100,<7.0
+mypy>=1.10,<2.0
+ruff>=0.4,<1.0
+types-requests
+pandas-stubs<2.0
+

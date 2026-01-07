@@ -1,0 +1,9 @@
+START,STOP,PATIENT,PAYER,ENCOUNTER,CODE,DESCRIPTION,BASE_COST,PAYER_COVERAGE,DISPENSES,TOTALCOST,REASONCODE,REASONDESCRIPTION
+2023-01-15,,patient_001,payer_001,enc_001,314076,Lisinopril 10 MG Oral Tablet,5.50,4.40,30,165.00,38341003,Hypertension
+2023-01-15,,patient_001,payer_001,enc_001,197361,Atorvastatin 20 MG Oral Tablet,8.25,6.60,30,247.50,13644009,Hyperlipidemia
+2023-02-20,,patient_002,payer_002,enc_002,860975,Metformin 500 MG Oral Tablet,2.50,2.00,60,150.00,44054006,Type 2 diabetes
+2023-03-10,,patient_003,payer_003,enc_003,314076,Lisinopril 20 MG Oral Tablet,7.00,5.60,30,210.00,38341003,Hypertension
+2023-03-10,,patient_003,payer_003,enc_003,310798,Furosemide 40 MG Oral Tablet,3.25,2.60,30,97.50,431855005,Chronic kidney disease
+2023-04-05,,patient_004,payer_004,enc_004,749785,Prenatal Vitamins,12.00,9.60,30,360.00,,Pregnancy
+2023-05-18,,patient_005,payer_005,enc_005,197361,Atorvastatin 10 MG Oral Tablet,6.50,5.20,30,195.00,13644009,Hyperlipidemia
+

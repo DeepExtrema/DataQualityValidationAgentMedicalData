@@ -1,0 +1,5 @@
+Id,BIRTHDATE,DEATHDATE,SSN,DRIVERS,PASSPORT,PREFIX,FIRST,LAST
+patient_001,1965-03-15,,999-00-0001,S99900001,X00000001,Mr.,John,Smith
+this line is corrupted and has wrong number of columns
+patient_002,1978-07-22,,999-00-0002,S99900002,X00000002,Ms.,Jane,Doe
+
