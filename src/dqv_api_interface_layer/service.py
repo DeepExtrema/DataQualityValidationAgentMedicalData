@@ -18,6 +18,7 @@ from src.contracts.common_models import (
     ErrorPayload,
     ErrorType,
     GateDecision,
+    TelemetryEventType,
     TelemetryStatus,
 )
 from src.contracts.dqv_models import (
@@ -94,7 +95,7 @@ class DQVServiceImpl:
 
         # Emit start event
         self._emit_event(
-            "dqv.started",
+            TelemetryEventType.DQV_STARTED,
             trace_id=request.trace_id,
             run_id=run_id,
             status=TelemetryStatus.STARTED,
@@ -119,7 +120,7 @@ class DQVServiceImpl:
                 cached_response = self._cache.get(idempotency_key)
                 if cached_response is not None:
                     self._emit_event(
-                        "dqv.cache_hit",
+                        TelemetryEventType.DQV_CACHE_HIT,
                         trace_id=request.trace_id,
                         run_id=run_id,
                         idempotency_key=idempotency_key,
@@ -169,13 +170,13 @@ class DQVServiceImpl:
                 self._cache.set(idempotency_key, response)
 
             # 6. Emit completion event
-            event_name = (
-                "dqv.gate_fail"
+            event_type = (
+                TelemetryEventType.DQV_GATE_FAIL
                 if response.gate == GateDecision.FAIL
-                else "dqv.completed"
+                else TelemetryEventType.DQV_COMPLETED
             )
             self._emit_event(
-                event_name,
+                event_type,
                 trace_id=request.trace_id,
                 run_id=run_id,
                 idempotency_key=idempotency_key,
@@ -190,7 +191,7 @@ class DQVServiceImpl:
             latency_ms = int((time.time() - start_time) * 1000)
 
             self._emit_event(
-                "dqv.error",
+                TelemetryEventType.DQV_ERROR,
                 trace_id=request.trace_id,
                 run_id=run_id,
                 status=TelemetryStatus.ERROR,
@@ -219,7 +220,7 @@ class DQVServiceImpl:
         latency_ms = int((time.time() - start_time) * 1000)
 
         self._emit_event(
-            "dqv.error",
+            TelemetryEventType.DQV_ERROR,
             trace_id=trace_id,
             run_id=run_id,
             status=TelemetryStatus.ERROR,
@@ -235,7 +236,7 @@ class DQVServiceImpl:
 
     def _emit_event(
         self,
-        event_name: str,
+        event_type: TelemetryEventType,
         *,
         trace_id: str,
         run_id: str,
@@ -249,12 +250,12 @@ class DQVServiceImpl:
             return
 
         self._telemetry.emit_simple(
-            event_name,
+            event_type,
             trace_id=trace_id,
             run_id=run_id,
             component=ComponentName.DQV_API_INTERFACE_LAYER,
             status=status,
-            idempotency_key=idempotency_key,
+            idempotency_key=idempotency_key or "",
             message=message,
             latency_ms=latency_ms,
         )

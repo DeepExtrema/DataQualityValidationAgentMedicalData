@@ -15,6 +15,7 @@ from src.contracts.common_models import (
     ComponentName,
     GateDecision,
     LaneStatus,
+    TelemetryEventType,
     TelemetryStatus,
 )
 from src.contracts.dqv_models import (
@@ -95,7 +96,7 @@ class CoreEngine:
 
         # Emit start event
         self._emit_event(
-            "dqv.engine.started",
+            TelemetryEventType.DQV_ENGINE_STARTED,
             trace_id=request.trace_id,
             run_id=run_id,
             idempotency_key=idempotency_key,
@@ -142,9 +143,9 @@ class CoreEngine:
         total_latency_ms = int((time.time() - start_time) * 1000)
 
         # Emit completion event
-        event_name = "dqv.gate_fail" if gate == GateDecision.FAIL else "dqv.engine.completed"
+        event_type = TelemetryEventType.DQV_GATE_FAIL if gate == GateDecision.FAIL else TelemetryEventType.DQV_ENGINE_COMPLETED
         self._emit_event(
-            event_name,
+            event_type,
             trace_id=request.trace_id,
             run_id=run_id,
             idempotency_key=idempotency_key,
@@ -281,7 +282,7 @@ class CoreEngine:
                 status=outcome.status,
                 score=outcome.score,
                 artifact_uris=artifact_uris,
-                findings=outcome.test_results[:10],  # Limit to top 10
+                findings=[r.model_dump() for r in outcome.test_results[:10]],  # Convert to dicts
                 message=outcome.message,
                 latency_ms=latency_ms,
             )
@@ -348,7 +349,7 @@ class CoreEngine:
 
     def _emit_event(
         self,
-        event_name: str,
+        event_type: TelemetryEventType,
         *,
         trace_id: str,
         run_id: str,
@@ -361,12 +362,12 @@ class CoreEngine:
             return
 
         self._telemetry.emit_simple(
-            event_name,
+            event_type,
             trace_id=trace_id,
             run_id=run_id,
             component=ComponentName.DQV_CORE_ENGINE,
             status=TelemetryStatus.OK,
-            idempotency_key=idempotency_key,
+            idempotency_key=idempotency_key or "",
             latency_ms=latency_ms,
             metadata=metadata,
         )

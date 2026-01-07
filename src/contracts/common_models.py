@@ -104,6 +104,9 @@ class TelemetryEventType(str, Enum):
     DQV_ERROR = "dqv.error"
     DQV_CACHE_HIT = "dqv.cache_hit"
     DQV_GATE_FAIL = "dqv.gate_fail"
+    # Engine-level events
+    DQV_ENGINE_STARTED = "dqv.engine.started"
+    DQV_ENGINE_COMPLETED = "dqv.engine.completed"
 
 
 class ArtifactURI(BaseModel):
