@@ -249,7 +249,7 @@ import json
 def data_eval(data_df, measurement_df, drug_df):
     """Print env vars to check sanitization."""
     env_info = {
-        "BING_API_KEY": os.getenv("BING_API_KEY"),
+        "GOOGLE_API_KEY": os.getenv("GOOGLE_API_KEY"),
         "AZURE_API_KEY_4o": os.getenv("AZURE_API_KEY_4o"),
         "PATH": os.getenv("PATH"),
     }
@@ -614,7 +614,7 @@ class TestSubprocessExecutorEnvSanitization:
 
         # Set sentinel values in parent environment
         with patch.dict(os.environ, {
-            "BING_API_KEY": "sentinel_bing_key",
+            "GOOGLE_API_KEY": "sentinel_google_key",
             "AZURE_API_KEY_4o": "sentinel_azure_key",
         }):
             result = executor.execute(
@@ -641,6 +641,6 @@ class TestSubprocessExecutorEnvSanitization:
                 if line.startswith("ENV_CHECK:"):
                     env_info = json.loads(line.replace("ENV_CHECK:", ""))
                     # Secrets should be None (not leaked)
-                    assert env_info.get("BING_API_KEY") is None, "BING_API_KEY leaked"
+                    assert env_info.get("GOOGLE_API_KEY") is None, "GOOGLE_API_KEY leaked"
                     assert env_info.get("AZURE_API_KEY_4o") is None, "AZURE_API_KEY_4o leaked"
 

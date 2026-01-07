@@ -80,8 +80,8 @@ def pytest_collection_modifyitems(
     required_env_vars = [
         "AZURE_API_KEY_4o",
         "AZURE_ENDPOINT_4o",
-        "BING_API_KEY",
-        "BING_ENDPOINT",
+        "GOOGLE_API_KEY",
+        "GOOGLE_SEARCH_ENGINE_ID",
     ]
 
     missing_vars = [var for var in required_env_vars if not os.environ.get(var)]

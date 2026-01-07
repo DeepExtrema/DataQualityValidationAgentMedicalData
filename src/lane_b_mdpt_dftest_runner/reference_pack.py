@@ -130,8 +130,8 @@ class ReferencePackManager:
         required_vars = [
             "AZURE_API_KEY_4o",
             "AZURE_ENDPOINT_4o",
-            "BING_API_KEY",
-            "BING_ENDPOINT",
+            "GOOGLE_API_KEY",
+            "GOOGLE_SEARCH_ENGINE_ID",
         ]
 
         missing = [var for var in required_vars if not os.environ.get(var)]
@@ -207,7 +207,7 @@ class ReferencePackManager:
                 "evaluate_data.py",
                 "get_theoretical_vals.py",
                 "ask_gpt.py",
-                "query_bing.py",
+                "query_google.py",
             ]
 
             for script in scripts_to_copy:

@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import datetime as dt
 from ask_gpt import LLMwrapper
-from query_bing import query_bing
+from query_google import query_google as query_bing  # Google replaces Bing with rate limiting
 from vector_query import get_concepts
 from connect_openAI import connect_to_openAI
 from extraction_functions import make_df, make_list, json_to_df, make_py, make_all_py, extract_code

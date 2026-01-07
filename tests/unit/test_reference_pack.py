@@ -157,7 +157,7 @@ class TestReferencePackManager:
             manager = ReferencePackManager(mdpt_repo_path=mdpt_dir)
 
             # Ensure vars are not set
-            for var in ["AZURE_API_KEY_4o", "AZURE_ENDPOINT_4o", "BING_API_KEY", "BING_ENDPOINT"]:
+            for var in ["AZURE_API_KEY_4o", "AZURE_ENDPOINT_4o", "GOOGLE_API_KEY", "GOOGLE_SEARCH_ENGINE_ID"]:
                 if var in os.environ:
                     del os.environ[var]
 
@@ -172,8 +172,8 @@ class TestReferencePackManager:
         with patch.dict(os.environ, {
             "AZURE_API_KEY_4o": "key",
             "AZURE_ENDPOINT_4o": "endpoint",
-            "BING_API_KEY": "key",
-            "BING_ENDPOINT": "endpoint",
+            "GOOGLE_API_KEY": "key",
+            "GOOGLE_SEARCH_ENGINE_ID": "cx",
         }):
             met, reason = manager.check_generated_pack_prerequisites()
             assert met is False
@@ -187,8 +187,8 @@ class TestReferencePackManager:
             with patch.dict(os.environ, {
                 "AZURE_API_KEY_4o": "key",
                 "AZURE_ENDPOINT_4o": "endpoint",
-                "BING_API_KEY": "key",
-                "BING_ENDPOINT": "endpoint",
+                "GOOGLE_API_KEY": "key",
+                "GOOGLE_SEARCH_ENGINE_ID": "cx",
             }):
                 met, reason = manager.check_generated_pack_prerequisites()
                 assert met is True
