@@ -1,9 +1,0 @@
-{
-  "dataset_id": "synthea_example",
-  "table_hashes": {
-    "medications": "691635b666fdaebffba82991f006360f4c7d120c2f049f3aed4bd39decf2f8a9",
-    "observations": "9481d40ff0e87205719d12d3e6ea6e266b7b9d30b6146da3457004a9e9a98c5f",
-    "patients": "267d064512c5855194d0c2788a3398bd8ce459e877ec2291f5a80c53055bf7c5"
-  },
-  "combined_hash": "1573ea1113de537a881fcfbce2141bd7a5d47f13f7d3126b07669741193bd2b7"
-}

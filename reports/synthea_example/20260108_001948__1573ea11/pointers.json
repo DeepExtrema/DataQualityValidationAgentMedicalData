@@ -1,7 +1,0 @@
-{
-  "report": "reports\\synthea_example\\20260108_001948__1573ea11\\report.json",
-  "report_md": "reports\\synthea_example\\20260108_001948__1573ea11\\report.md",
-  "config": "reports\\synthea_example\\20260108_001948__1573ea11\\run_config.json",
-  "manifest": "reports\\synthea_example\\20260108_001948__1573ea11\\dataset_manifest.json",
-  "fingerprint": "reports\\synthea_example\\20260108_001948__1573ea11\\dataset_fingerprint.json"
-}

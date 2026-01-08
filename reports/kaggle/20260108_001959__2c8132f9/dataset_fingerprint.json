@@ -1,8 +1,0 @@
-{
-  "dataset_id": "kaggle",
-  "table_hashes": {
-    "appointment_noshow": "dbe08034ec4dc40fdc7b38302e13f5c6bc77442bed362a8084bbf6cdfac1a3a2",
-    "diabetic_readmission": "b2b9586f6df1385980ddbca3d178e28776a0279831c429ab8a59ad83a95bb909"
-  },
-  "combined_hash": "2c8132f9d41a069f2078f1efacc1b35fa7f8b93d3bc033275ff6a695f141d4e2"
-}
