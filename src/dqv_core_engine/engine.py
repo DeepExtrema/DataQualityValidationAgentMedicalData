@@ -200,8 +200,8 @@ class CoreEngine:
             artifact_uris: dict[str, ArtifactURI] = {}
             if outcome.artifacts.statistics:
                 artifact_uris["statistics"] = outcome.artifacts.statistics.uri
-            if outcome.artifacts.schema:
-                artifact_uris["schema"] = outcome.artifacts.schema.uri
+            if outcome.artifacts.schema_ref:
+                artifact_uris["schema"] = outcome.artifacts.schema_ref.uri
             if outcome.artifacts.anomalies:
                 artifact_uris["anomalies"] = outcome.artifacts.anomalies.uri
 

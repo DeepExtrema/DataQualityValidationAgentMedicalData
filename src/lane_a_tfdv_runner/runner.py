@@ -149,7 +149,7 @@ class TFDVRunnerImpl:
                 status=status,
                 artifacts=TFDVArtifacts(
                     statistics=stats_ref,
-                    schema=schema_ref,
+                    schema_ref=schema_ref,
                     anomalies=anomalies_ref,
                 ),
                 score=score,

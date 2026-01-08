@@ -608,12 +608,12 @@ class TestTestCase:
 
     def test_run_success(self) -> None:
         """TestCase.run() should return success."""
-        from src.evaluation_harness.test_suites import TestCase
+        from src.evaluation_harness.test_suites import SuiteTestCase
 
         def passing_test() -> tuple[bool, str]:
             return True, "Passed"
 
-        test_case = TestCase(
+        test_case = SuiteTestCase(
             name="test_1",
             description="A passing test",
             test_fn=passing_test,
@@ -625,12 +625,12 @@ class TestTestCase:
 
     def test_run_failure(self) -> None:
         """TestCase.run() should return failure."""
-        from src.evaluation_harness.test_suites import TestCase
+        from src.evaluation_harness.test_suites import SuiteTestCase
 
         def failing_test() -> tuple[bool, str]:
             return False, "Failed"
 
-        test_case = TestCase(
+        test_case = SuiteTestCase(
             name="test_1",
             description="A failing test",
             test_fn=failing_test,
@@ -642,12 +642,12 @@ class TestTestCase:
 
     def test_run_exception(self) -> None:
         """TestCase.run() should handle exceptions."""
-        from src.evaluation_harness.test_suites import TestCase
+        from src.evaluation_harness.test_suites import SuiteTestCase
 
         def raising_test() -> tuple[bool, str]:
             raise ValueError("Test error")
 
-        test_case = TestCase(
+        test_case = SuiteTestCase(
             name="test_1",
             description="A raising test",
             test_fn=raising_test,
@@ -675,11 +675,11 @@ class TestComponentTestSuite:
 
     def test_add_test_case(self) -> None:
         """ComponentTestSuite.add_test_case() should add tests."""
-        from src.evaluation_harness.test_suites import ComponentTestSuite, TestCase
+        from src.evaluation_harness.test_suites import ComponentTestSuite, SuiteTestCase
 
         suite = ComponentTestSuite(name="Suite", component="comp")
 
-        test_case = TestCase(
+        test_case = SuiteTestCase(
             name="test_1",
             description="Test 1",
             test_fn=lambda: (True, "OK"),

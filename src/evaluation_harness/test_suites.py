@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 
 @dataclass
-class TestCase:
+class SuiteTestCase:
     """A single test case within a suite."""
 
     name: str
@@ -48,7 +48,7 @@ class TestSuite(ABC):
         ...
 
     @abstractmethod
-    def get_test_cases(self) -> list[TestCase]:
+    def get_test_cases(self) -> list[SuiteTestCase]:
         """Get all test cases in this suite."""
         ...
 
@@ -85,7 +85,7 @@ class ComponentTestSuite(TestSuite):
         self,
         name: str,
         component: str,
-        test_cases: list[TestCase] | None = None,
+        test_cases: list[SuiteTestCase] | None = None,
     ) -> None:
         self._name = name
         self._component = component
@@ -99,10 +99,10 @@ class ComponentTestSuite(TestSuite):
     def component(self) -> str:
         return self._component
 
-    def get_test_cases(self) -> list[TestCase]:
+    def get_test_cases(self) -> list[SuiteTestCase]:
         return self._test_cases
 
-    def add_test_case(self, test_case: TestCase) -> None:
+    def add_test_case(self, test_case: SuiteTestCase) -> None:
         """Add a test case to the suite."""
         self._test_cases.append(test_case)
 
@@ -115,7 +115,7 @@ class ComponentTestSuite(TestSuite):
     ) -> None:
         """Convenience method to add a test case."""
         self._test_cases.append(
-            TestCase(
+            SuiteTestCase(
                 name=name,
                 description=description,
                 test_fn=test_fn,

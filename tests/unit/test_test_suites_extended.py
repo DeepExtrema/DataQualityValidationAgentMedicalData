@@ -22,9 +22,9 @@ class TestTestCaseExtended:
 
     def test_test_case_with_tags(self) -> None:
         """TestCase should store tags."""
-        from src.evaluation_harness.test_suites import TestCase
+        from src.evaluation_harness.test_suites import SuiteTestCase
 
-        tc = TestCase(
+        tc = SuiteTestCase(
             name="test_1",
             description="Test 1",
             test_fn=lambda: (True, "OK"),

@@ -154,13 +154,16 @@ class JSONLReader(DatasetReader):
     def read(self, uri: str) -> pd.DataFrame:
         """Read a JSONL file."""
         path = _resolve_uri(uri)
-        try:
-            return pd.read_json(path, lines=True)
-        except FileNotFoundError as e:
+        file_path = Path(path)
+        # Check file existence first to avoid FutureWarning from pandas
+        # when it tries to parse a non-existent path as literal JSON
+        if not file_path.exists():
             raise DatasetReaderError(
                 f"File not found: {uri}",
                 retryable=True,
-            ) from e
+            )
+        try:
+            return pd.read_json(file_path, lines=True)
         except Exception as e:
             raise DatasetReaderError(
                 f"Error reading JSONL {uri}: {e}",

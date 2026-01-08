@@ -194,7 +194,7 @@ class TestCoreEngineRun:
             message="All checks passed",
             artifacts=TFDVArtifacts(
                 statistics=TFDVStatisticsRef(uri=ArtifactURI(uri="file:///stats.pb")),
-                schema=TFDVSchemaRef(uri=ArtifactURI(uri="file:///schema.pbtxt")),
+                schema_ref=TFDVSchemaRef(uri=ArtifactURI(uri="file:///schema.pbtxt")),
                 anomalies=TFDVAnomaliesRef(uri=ArtifactURI(uri="file:///anomalies.pb")),
             ),
         )

@@ -29,7 +29,7 @@ from src.contracts.dqv_models import (
 )
 from src.dqv_api_interface_layer.service import DQVServiceImpl
 from src.lane_b_mdpt_dftest_runner.runner import MDPTRunnerImpl
-from src.observability.telemetry import TestTelemetrySinkImpl
+from src.observability.telemetry import TelemetrySinkForTests
 
 
 # Fixtures path
@@ -44,9 +44,9 @@ def temp_artifacts_dir() -> Path:
 
 
 @pytest.fixture
-def telemetry_sink() -> TestTelemetrySinkImpl:
+def telemetry_sink() -> TelemetrySinkForTests:
     """Create a test telemetry sink."""
-    return TestTelemetrySinkImpl()
+    return TelemetrySinkForTests()
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def mdpt_runner() -> MDPTRunnerImpl:
 def dqv_service(
     artifact_store: LocalArtifactStore,
     cache_registry: InMemoryCacheRegistry,
-    telemetry_sink: TestTelemetrySinkImpl,
+    telemetry_sink: TelemetrySinkForTests,
     mdpt_runner: MDPTRunnerImpl,
     temp_artifacts_dir: Path,
 ) -> DQVServiceImpl:
@@ -127,7 +127,7 @@ class TestE2EDQVFullWorkflow:
     def test_clean_fixtures_expected_pass_or_warn(
         self,
         dqv_service: DQVServiceImpl,
-        telemetry_sink: TestTelemetrySinkImpl,
+        telemetry_sink: TelemetrySinkForTests,
     ) -> None:
         """Clean fixtures should result in PASS or WARN (no FAIL).
 
@@ -161,7 +161,7 @@ class TestE2EDQVFullWorkflow:
         self,
         artifact_store: LocalArtifactStore,
         cache_registry: InMemoryCacheRegistry,
-        telemetry_sink: TestTelemetrySinkImpl,
+        telemetry_sink: TelemetrySinkForTests,
         temp_artifacts_dir: Path,
     ) -> None:
         """When Lane B is skipped, it must be visible in outputs (never silent).
@@ -309,7 +309,7 @@ class TestE2EDQVFullWorkflow:
     def test_trace_id_propagation(
         self,
         dqv_service: DQVServiceImpl,
-        telemetry_sink: TestTelemetrySinkImpl,
+        telemetry_sink: TelemetrySinkForTests,
     ) -> None:
         """Trace ID should propagate through all telemetry events."""
         # Arrange
@@ -329,7 +329,7 @@ class TestE2EDQVFullWorkflow:
     def test_required_telemetry_events_emitted(
         self,
         dqv_service: DQVServiceImpl,
-        telemetry_sink: TestTelemetrySinkImpl,
+        telemetry_sink: TelemetrySinkForTests,
     ) -> None:
         """Required telemetry events should be emitted."""
         # Arrange

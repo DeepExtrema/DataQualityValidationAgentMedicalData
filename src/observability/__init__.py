@@ -2,7 +2,7 @@
 
 from src.observability.execution_log_writer import ExecutionLogEntry, ExecutionLogWriter
 from src.observability.logging import configure_logging, get_logger
-from src.observability.telemetry import TelemetryImpl, TestTelemetrySinkImpl
+from src.observability.telemetry import TelemetryImpl, TelemetrySinkForTests
 from src.observability.trace import TraceContext, create_trace_context
 
 
@@ -13,7 +13,7 @@ __all__ = [
     "ExecutionLogWriter",
     "get_logger",
     "TelemetryImpl",
-    "TestTelemetrySinkImpl",
+    "TelemetrySinkForTests",
     "TraceContext",
 ]
 

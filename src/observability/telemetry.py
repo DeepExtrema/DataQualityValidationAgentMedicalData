@@ -3,7 +3,7 @@
 Provides:
 - Event emission with safe fallback
 - Span creation for tracing
-- TestTelemetrySink for deterministic test assertions
+- TelemetrySinkForTests for deterministic test assertions
 """
 
 from __future__ import annotations
@@ -197,7 +197,7 @@ class TelemetryImpl:
             )
 
 
-class TestTelemetrySinkImpl:
+class TelemetrySinkForTests:
     """Test telemetry sink that captures events for assertions.
 
     Used in unit/integration tests to verify telemetry behavior

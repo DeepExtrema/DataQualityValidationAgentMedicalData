@@ -13,7 +13,7 @@ import pytest
 
 from src.evaluation_harness.test_suites import (
     ComponentTestSuite,
-    TestCase,
+    SuiteTestCase,
     create_dqv_api_test_suite,
 )
 
@@ -371,7 +371,7 @@ class TestTestCaseExceptionHandling:
         def bad_test() -> tuple[bool, str]:
             raise RuntimeError("Boom")
 
-        tc = TestCase(
+        tc = SuiteTestCase(
             name="Bad Test",
             description="This throws",
             test_fn=bad_test,
@@ -389,7 +389,7 @@ class TestTestCaseExceptionHandling:
         def type_error_test() -> tuple[bool, str]:
             raise TypeError("Wrong type")
 
-        tc = TestCase(
+        tc = SuiteTestCase(
             name="Type Error Test",
             description="Type error",
             test_fn=type_error_test,
@@ -406,7 +406,7 @@ class TestTestCaseExceptionHandling:
         def kwargs_test(x: int, y: str) -> tuple[bool, str]:
             return True, f"Got x={x}, y={y}"
 
-        tc = TestCase(
+        tc = SuiteTestCase(
             name="Kwargs Test",
             description="Test kwargs",
             test_fn=kwargs_test,

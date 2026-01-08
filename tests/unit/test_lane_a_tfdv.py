@@ -433,7 +433,7 @@ class TestTFDVRunnerImpl:
 
         assert outcome.status in (LaneStatus.PASS, LaneStatus.WARN)
         assert outcome.artifacts.statistics is not None
-        assert outcome.artifacts.schema is not None
+        assert outcome.artifacts.schema_ref is not None
         assert outcome.latency_ms >= 0
 
     def test_runner_no_schema_no_infer(
@@ -525,8 +525,8 @@ class TestTFDVRunnerImpl:
 
         # Should complete (may have anomalies due to schema mismatch)
         assert outcome.status in (LaneStatus.PASS, LaneStatus.WARN, LaneStatus.FAIL)
-        assert outcome.artifacts.schema is not None
-        assert outcome.artifacts.schema.inferred is False
+        assert outcome.artifacts.schema_ref is not None
+        assert outcome.artifacts.schema_ref.inferred is False
 
     def test_runner_error_handling_missing_file(
         self, temp_output_dir: Path

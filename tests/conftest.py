@@ -11,7 +11,7 @@ import pytest
 
 
 if TYPE_CHECKING:
-    from src.observability.telemetry import TestTelemetrySinkImpl
+    from src.observability.telemetry import TelemetrySinkForTests
     from src.protocols.telemetry import Telemetry
 
 
@@ -48,15 +48,15 @@ def temp_artifacts_dir() -> Generator[Path, None, None]:
 
 
 @pytest.fixture
-def test_telemetry_sink() -> "TestTelemetrySinkImpl":
-    """Create a TestTelemetrySink for capturing events in tests."""
-    from src.observability.telemetry import TestTelemetrySinkImpl
+def test_telemetry_sink() -> "TelemetrySinkForTests":
+    """Create a TelemetrySinkForTests for capturing events in tests."""
+    from src.observability.telemetry import TelemetrySinkForTests
 
-    return TestTelemetrySinkImpl()
+    return TelemetrySinkForTests()
 
 
 @pytest.fixture
-def telemetry(test_telemetry_sink: "TestTelemetrySinkImpl") -> "Telemetry":
+def telemetry(test_telemetry_sink: "TelemetrySinkForTests") -> "Telemetry":
     """Create a Telemetry instance using the test sink."""
     return test_telemetry_sink
 
@@ -69,8 +69,10 @@ def telemetry(test_telemetry_sink: "TestTelemetrySinkImpl") -> "Telemetry":
 def pytest_configure(config: pytest.Config) -> None:
     """Configure custom markers."""
     config.addinivalue_line("markers", "external: marks tests requiring external APIs")
+    config.addinivalue_line("markers", "external_data: marks tests requiring external datasets")
     config.addinivalue_line("markers", "integration: marks integration tests")
     config.addinivalue_line("markers", "e2e: marks end-to-end tests")
+    config.addinivalue_line("markers", "slow: marks slow-running tests")
 
 
 def pytest_collection_modifyitems(

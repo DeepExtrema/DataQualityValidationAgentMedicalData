@@ -61,7 +61,7 @@ class TFDVArtifacts(BaseModel):
     statistics: TFDVStatisticsRef | None = Field(
         default=None, description="Computed statistics"
     )
-    schema: TFDVSchemaRef | None = Field(
+    schema_ref: TFDVSchemaRef | None = Field(
         default=None, description="Schema (inferred or provided)"
     )
     anomalies: TFDVAnomaliesRef | None = Field(

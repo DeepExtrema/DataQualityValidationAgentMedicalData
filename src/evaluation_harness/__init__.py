@@ -8,7 +8,11 @@ from src.evaluation_harness.checks import (
 )
 from src.evaluation_harness.contract_specs import ContractSpec
 from src.evaluation_harness.scenarios import E2EScenario, Scenario
-from src.evaluation_harness.test_suites import ComponentTestSuite, TestSuite
+from src.evaluation_harness.test_suites import (
+    ComponentTestSuite,
+    SuiteTestCase,
+    TestSuite,
+)
 
 
 __all__ = [
@@ -19,6 +23,7 @@ __all__ = [
     "E2EScenario",
     "IdempotencyCheck",
     "Scenario",
+    "SuiteTestCase",
     "TestSuite",
     "TracePropagationCheck",
 ]

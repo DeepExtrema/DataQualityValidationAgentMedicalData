@@ -10,7 +10,7 @@ from src.contracts.common_models import (
     TelemetryEventType,
     TelemetryStatus,
 )
-from src.observability.telemetry import TelemetryImpl, TestTelemetrySinkImpl
+from src.observability.telemetry import TelemetryImpl, TelemetrySinkForTests
 
 
 class TestTelemetryImpl:
@@ -94,12 +94,12 @@ class TestTelemetryImpl:
         assert captured[0].event_type == TelemetryEventType.DQV_STARTED
 
 
-class TestTestTelemetrySinkImpl:
-    """Test TestTelemetrySinkImpl."""
+class TestTelemetrySinkForTests:
+    """Test TelemetrySinkForTests."""
 
     def test_captures_events(self) -> None:
         """TestTelemetrySink should capture emitted events."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
 
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
@@ -115,7 +115,7 @@ class TestTestTelemetrySinkImpl:
 
     def test_clear(self) -> None:
         """clear() should remove all events."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_COMPLETED,
             trace_id="trace-1",
@@ -131,7 +131,7 @@ class TestTestTelemetrySinkImpl:
 
     def test_get_events_by_type(self) -> None:
         """get_events_by_type() should filter by event type."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="t1",
@@ -156,7 +156,7 @@ class TestTestTelemetrySinkImpl:
 
     def test_get_events_by_component(self) -> None:
         """get_events_by_component() should filter by component."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="t1",
@@ -181,7 +181,7 @@ class TestTestTelemetrySinkImpl:
 
     def test_assert_event_emitted(self) -> None:
         """assert_event_emitted() should pass when event exists."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="trace-1",
@@ -197,14 +197,14 @@ class TestTestTelemetrySinkImpl:
 
     def test_assert_event_emitted_raises_on_missing(self) -> None:
         """assert_event_emitted() should raise when event missing."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
 
         with pytest.raises(AssertionError):
             sink.assert_event_emitted(TelemetryEventType.DQV_ERROR)
 
     def test_assert_trace_id_propagated(self) -> None:
         """assert_trace_id_propagated() should verify all events have trace_id."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="trace-1",
@@ -227,7 +227,7 @@ class TestTestTelemetrySinkImpl:
 
     def test_assert_trace_id_propagated_raises_on_mismatch(self) -> None:
         """assert_trace_id_propagated() should raise on trace_id mismatch."""
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="trace-1",

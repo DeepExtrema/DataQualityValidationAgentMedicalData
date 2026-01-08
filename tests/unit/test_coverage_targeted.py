@@ -239,11 +239,11 @@ class TestTelemetryFallbackPaths:
             mock_logger.warning.assert_called_once()
 
     def test_test_sink_span_yields_context(self) -> None:
-        """Test TestTelemetrySinkImpl span context manager yields SpanContextImpl."""
+        """Test TelemetrySinkForTests span context manager yields SpanContextImpl."""
         from src.contracts.common_models import ComponentName
-        from src.observability.telemetry import SpanContextImpl, TestTelemetrySinkImpl
+        from src.observability.telemetry import SpanContextImpl, TelemetrySinkForTests
 
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
 
         with sink.span(
             "test-span",

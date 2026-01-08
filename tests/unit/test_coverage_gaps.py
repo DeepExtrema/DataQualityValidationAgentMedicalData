@@ -179,11 +179,11 @@ class TestTelemetryGaps:
                 raise ValueError("Test error")
 
     def test_test_sink_get_events_by_type(self) -> None:
-        """Test TestTelemetrySinkImpl get_events_by_type."""
+        """Test TelemetrySinkForTests get_events_by_type."""
         from src.contracts.common_models import ComponentName, TelemetryEventType, TelemetryStatus
-        from src.observability.telemetry import TestTelemetrySinkImpl
+        from src.observability.telemetry import TelemetrySinkForTests
 
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="trace-1",
@@ -205,11 +205,11 @@ class TestTelemetryGaps:
         assert len(events_a) == 1
 
     def test_test_sink_get_events_by_component(self) -> None:
-        """Test TestTelemetrySinkImpl get_events_by_component."""
+        """Test TelemetrySinkForTests get_events_by_component."""
         from src.contracts.common_models import ComponentName, TelemetryEventType, TelemetryStatus
-        from src.observability.telemetry import TestTelemetrySinkImpl
+        from src.observability.telemetry import TelemetrySinkForTests
 
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="trace-1",
@@ -231,11 +231,11 @@ class TestTelemetryGaps:
         assert len(events) == 1
 
     def test_test_sink_assert_trace_propagated(self) -> None:
-        """Test TestTelemetrySinkImpl assert_trace_id_propagated success."""
+        """Test TelemetrySinkForTests assert_trace_id_propagated success."""
         from src.contracts.common_models import ComponentName, TelemetryEventType, TelemetryStatus
-        from src.observability.telemetry import TestTelemetrySinkImpl
+        from src.observability.telemetry import TelemetrySinkForTests
 
-        sink = TestTelemetrySinkImpl()
+        sink = TelemetrySinkForTests()
         sink.emit_simple(
             TelemetryEventType.DQV_STARTED,
             trace_id="trace-123",
