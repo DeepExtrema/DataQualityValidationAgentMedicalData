@@ -70,7 +70,7 @@ class TestNoisyDatasetSmoke:
                 tables.append(
                     TableRef(
                         name=table_name,
-                        uri=f"file://{csv_path}",
+                        uri=csv_path.as_uri(),
                         format=DatasetFormat.CSV,
                     )
                 )
@@ -83,7 +83,7 @@ class TestNoisyDatasetSmoke:
                 tables.append(
                     TableRef(
                         name="patients",
-                        uri=f"file://{csv_files[0]}",
+                        uri=csv_files[0].as_uri(),
                         format=DatasetFormat.CSV,
                     )
                 )
@@ -161,7 +161,7 @@ class TestNoisyDatasetSmoke:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{csv_files[0]}",
+                    uri=csv_files[0].as_uri(),
                     format=DatasetFormat.CSV,
                 )
             ]
@@ -217,7 +217,7 @@ class TestNoisyDatasetSmoke:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{csv_files[0]}",
+                    uri=csv_files[0].as_uri(),
                     format=DatasetFormat.CSV,
                 )
             ]

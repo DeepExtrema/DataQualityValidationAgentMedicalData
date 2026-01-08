@@ -45,7 +45,7 @@ class TestCSVReader:
 
         reader = CSVReader()
         csv_path = FIXTURES_DIR / "clean" / "patients.csv"
-        df = reader.read(f"file://{csv_path}")
+        df = reader.read(csv_path.as_uri())
 
         assert isinstance(df, pd.DataFrame)
         assert len(df) > 0

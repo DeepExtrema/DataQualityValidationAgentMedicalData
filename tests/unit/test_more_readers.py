@@ -79,17 +79,22 @@ class TestResolveUri:
 
     def test_resolve_uri_file_scheme(self) -> None:
         """_resolve_uri should handle file:// scheme."""
+        from pathlib import Path
         from src.data_access_adapters.readers import _resolve_uri
 
         result = _resolve_uri("file:///path/to/file.csv")
-        assert str(result) == "/path/to/file.csv"
+        # On Windows, paths use backslashes; on Unix, forward slashes
+        expected = Path("/path/to/file.csv")
+        assert result == expected
 
     def test_resolve_uri_plain_path(self) -> None:
         """_resolve_uri should handle plain paths."""
+        from pathlib import Path
         from src.data_access_adapters.readers import _resolve_uri
 
         result = _resolve_uri("/path/to/file.csv")
-        assert str(result) == "/path/to/file.csv"
+        expected = Path("/path/to/file.csv")
+        assert result == expected
 
     def test_resolve_uri_relative_path(self) -> None:
         """_resolve_uri should handle relative paths."""

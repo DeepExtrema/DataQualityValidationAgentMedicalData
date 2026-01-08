@@ -140,7 +140,8 @@ class TestACMAS01DeleteMissingArtifact:
             store.put("delete_me.txt", b"data")
 
             # Delete using file:// URI
-            result = store.delete(f"file://{tmpdir}/delete_me.txt")
+            delete_path = Path(tmpdir) / "delete_me.txt"
+            result = store.delete(delete_path.as_uri())
             # Note: May or may not work depending on URI resolution
             # The point is it doesn't crash
 
@@ -198,130 +199,125 @@ class TestACMCR01SQLiteCacheFullLifecycle:
         """set_in_progress -> set -> get -> delete full flow."""
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = str(Path(tmpdir) / "cache.db")
-            registry = SqliteCacheRegistry(db_path)
+            with SqliteCacheRegistry(db_path) as registry:
+                # Step 1: set_in_progress
+                acquired = registry.set_in_progress("key-lifecycle", "run-1")
+                assert acquired is True
 
-            # Step 1: set_in_progress
-            acquired = registry.set_in_progress("key-lifecycle", "run-1")
-            assert acquired is True
+                # Verify status
+                status = registry.get_status("key-lifecycle")
+                assert status == CacheStatus.IN_PROGRESS
 
-            # Verify status
-            status = registry.get_status("key-lifecycle")
-            assert status == CacheStatus.IN_PROGRESS
+                # Step 2: set (complete the entry)
+                from src.contracts.common_models import GateDecision
+                from src.contracts.dqv_models import DQVSuccessResponse
 
-            # Step 2: set (complete the entry)
-            from src.contracts.common_models import GateDecision
-            from src.contracts.dqv_models import DQVSuccessResponse
+                response = DQVSuccessResponse(
+                    trace_id="trace-1",
+                    run_id="run-1",
+                    idempotency_key="key-lifecycle",
+                    gate=GateDecision.PASS,
+                    quality_score=0.95,
+                    total_latency_ms=100,
+                    cached=False,
+                )
+                registry.set("key-lifecycle", response)
 
-            response = DQVSuccessResponse(
-                trace_id="trace-1",
-                run_id="run-1",
-                idempotency_key="key-lifecycle",
-                gate=GateDecision.PASS,
-                quality_score=0.95,
-                total_latency_ms=100,
-                cached=False,
-            )
-            registry.set("key-lifecycle", response)
+                # Verify status changed
+                status = registry.get_status("key-lifecycle")
+                assert status == CacheStatus.COMPLETED
 
-            # Verify status changed
-            status = registry.get_status("key-lifecycle")
-            assert status == CacheStatus.COMPLETED
+                # Step 3: get
+                retrieved = registry.get("key-lifecycle")
+                assert retrieved is not None
+                assert retrieved.gate == GateDecision.PASS
+                assert retrieved.quality_score == 0.95
 
-            # Step 3: get
-            retrieved = registry.get("key-lifecycle")
-            assert retrieved is not None
-            assert retrieved.gate == GateDecision.PASS
-            assert retrieved.quality_score == 0.95
+                # Step 4: delete
+                deleted = registry.delete("key-lifecycle")
+                assert deleted is True
 
-            # Step 4: delete
-            deleted = registry.delete("key-lifecycle")
-            assert deleted is True
-
-            # Verify deleted
-            status = registry.get_status("key-lifecycle")
-            assert status is None
+                # Verify deleted
+                status = registry.get_status("key-lifecycle")
+                assert status is None
 
     def test_sqlite_cache_failed_entry_can_be_retried(self) -> None:
         """Failed entries can be retried (re-acquired)."""
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = str(Path(tmpdir) / "cache.db")
-            registry = SqliteCacheRegistry(db_path)
+            with SqliteCacheRegistry(db_path) as registry:
+                # Acquire and then fail
+                registry.set_in_progress("key-retry", "run-1")
+                registry.set_failed("key-retry", "First attempt failed")
 
-            # Acquire and then fail
-            registry.set_in_progress("key-retry", "run-1")
-            registry.set_failed("key-retry", "First attempt failed")
+                # Verify FAILED status
+                status = registry.get_status("key-retry")
+                assert status == CacheStatus.FAILED
 
-            # Verify FAILED status
-            status = registry.get_status("key-retry")
-            assert status == CacheStatus.FAILED
+                # Should be able to retry
+                acquired = registry.set_in_progress("key-retry", "run-2")
+                assert acquired is True
 
-            # Should be able to retry
-            acquired = registry.set_in_progress("key-retry", "run-2")
-            assert acquired is True
-
-            # Verify back to IN_PROGRESS
-            status = registry.get_status("key-retry")
-            assert status == CacheStatus.IN_PROGRESS
+                # Verify back to IN_PROGRESS
+                status = registry.get_status("key-retry")
+                assert status == CacheStatus.IN_PROGRESS
 
     def test_sqlite_cache_clear(self) -> None:
         """clear() removes all entries."""
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = str(Path(tmpdir) / "cache.db")
-            registry = SqliteCacheRegistry(db_path)
+            with SqliteCacheRegistry(db_path) as registry:
+                # Add multiple entries
+                registry.set_in_progress("key-1", "run-1")
+                registry.set_in_progress("key-2", "run-2")
+                registry.set_in_progress("key-3", "run-3")
 
-            # Add multiple entries
-            registry.set_in_progress("key-1", "run-1")
-            registry.set_in_progress("key-2", "run-2")
-            registry.set_in_progress("key-3", "run-3")
+                # Clear all
+                registry.clear()
 
-            # Clear all
-            registry.clear()
-
-            # Verify all gone
-            assert registry.get_status("key-1") is None
-            assert registry.get_status("key-2") is None
-            assert registry.get_status("key-3") is None
+                # Verify all gone
+                assert registry.get_status("key-1") is None
+                assert registry.get_status("key-2") is None
+                assert registry.get_status("key-3") is None
 
     def test_sqlite_cache_in_progress_blocks_duplicate(self) -> None:
         """IN_PROGRESS entry blocks duplicate acquisition."""
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = str(Path(tmpdir) / "cache.db")
-            registry = SqliteCacheRegistry(db_path)
+            with SqliteCacheRegistry(db_path) as registry:
+                # First acquisition succeeds
+                acquired1 = registry.set_in_progress("key-block", "run-1")
+                assert acquired1 is True
 
-            # First acquisition succeeds
-            acquired1 = registry.set_in_progress("key-block", "run-1")
-            assert acquired1 is True
-
-            # Second acquisition fails
-            acquired2 = registry.set_in_progress("key-block", "run-2")
-            assert acquired2 is False
+                # Second acquisition fails
+                acquired2 = registry.set_in_progress("key-block", "run-2")
+                assert acquired2 is False
 
     def test_sqlite_cache_completed_blocks_duplicate(self) -> None:
         """COMPLETED entry blocks duplicate acquisition."""
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = str(Path(tmpdir) / "cache.db")
-            registry = SqliteCacheRegistry(db_path)
+            with SqliteCacheRegistry(db_path) as registry:
+                # Complete an entry
+                registry.set_in_progress("key-done", "run-1")
 
-            # Complete an entry
-            registry.set_in_progress("key-done", "run-1")
+                from src.contracts.common_models import GateDecision
+                from src.contracts.dqv_models import DQVSuccessResponse
 
-            from src.contracts.common_models import GateDecision
-            from src.contracts.dqv_models import DQVSuccessResponse
+                response = DQVSuccessResponse(
+                    trace_id="trace-1",
+                    run_id="run-1",
+                    idempotency_key="key-done",
+                    gate=GateDecision.PASS,
+                    quality_score=0.9,
+                    total_latency_ms=50,
+                    cached=False,
+                )
+                registry.set("key-done", response)
 
-            response = DQVSuccessResponse(
-                trace_id="trace-1",
-                run_id="run-1",
-                idempotency_key="key-done",
-                gate=GateDecision.PASS,
-                quality_score=0.9,
-                total_latency_ms=50,
-                cached=False,
-            )
-            registry.set("key-done", response)
-
-            # Attempt to re-acquire fails
-            acquired = registry.set_in_progress("key-done", "run-2")
-            assert acquired is False
+                # Attempt to re-acquire fails
+                acquired = registry.set_in_progress("key-done", "run-2")
+                assert acquired is False
 
     def test_sqlite_cache_persistence(self) -> None:
         """SQLite cache persists across registry instances."""
@@ -329,29 +325,29 @@ class TestACMCR01SQLiteCacheFullLifecycle:
             db_path = str(Path(tmpdir) / "persist.db")
 
             # First instance
-            registry1 = SqliteCacheRegistry(db_path)
-            registry1.set_in_progress("persist-key", "run-1")
+            with SqliteCacheRegistry(db_path) as registry1:
+                registry1.set_in_progress("persist-key", "run-1")
 
-            from src.contracts.common_models import GateDecision
-            from src.contracts.dqv_models import DQVSuccessResponse
+                from src.contracts.common_models import GateDecision
+                from src.contracts.dqv_models import DQVSuccessResponse
 
-            response = DQVSuccessResponse(
-                trace_id="trace-1",
-                run_id="run-1",
-                idempotency_key="persist-key",
-                gate=GateDecision.WARN,
-                quality_score=0.7,
-                total_latency_ms=200,
-                cached=False,
-            )
-            registry1.set("persist-key", response)
+                response = DQVSuccessResponse(
+                    trace_id="trace-1",
+                    run_id="run-1",
+                    idempotency_key="persist-key",
+                    gate=GateDecision.WARN,
+                    quality_score=0.7,
+                    total_latency_ms=200,
+                    cached=False,
+                )
+                registry1.set("persist-key", response)
 
             # New instance sees the data
-            registry2 = SqliteCacheRegistry(db_path)
-            retrieved = registry2.get("persist-key")
+            with SqliteCacheRegistry(db_path) as registry2:
+                retrieved = registry2.get("persist-key")
 
-            assert retrieved is not None
-            assert retrieved.gate == GateDecision.WARN
+                assert retrieved is not None
+                assert retrieved.gate == GateDecision.WARN
 
 
 class TestCacheEntryDeserialization:

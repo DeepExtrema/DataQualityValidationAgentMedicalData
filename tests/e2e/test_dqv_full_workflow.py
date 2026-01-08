@@ -97,17 +97,17 @@ def create_clean_request(trace_id: str = "e2e-test-001") -> DQVRequest:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{clean_dir / 'patients.csv'}",
+                    uri=(clean_dir / 'patients.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="observations",
-                    uri=f"file://{clean_dir / 'observations.csv'}",
+                    uri=(clean_dir / 'observations.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="medications",
-                    uri=f"file://{clean_dir / 'medications.csv'}",
+                    uri=(clean_dir / 'medications.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ],
@@ -208,7 +208,7 @@ class TestE2EDQVFullWorkflow:
                 tables=[
                     TableRef(
                         name="patients",
-                        uri=f"file://{ambiguous_dir / 'patients.csv'}",
+                        uri=(ambiguous_dir / 'patients.csv').as_uri(),
                         format=DatasetFormat.CSV,
                     ),
                 ],
@@ -286,7 +286,7 @@ class TestE2EDQVFullWorkflow:
                 tables=[
                     TableRef(
                         name="patients",
-                        uri=f"file://{corrupt_dir / 'patients.csv'}",
+                        uri=(corrupt_dir / 'patients.csv').as_uri(),
                         format=DatasetFormat.CSV,
                     ),
                 ],

@@ -280,8 +280,8 @@ class TestReferencePackManager:
                 manager = ReferencePackManager(mdpt_repo_path=mdpt_dir)
 
                 workdir, version = manager.prepare_generated_pack_workdir(
-                    definition_file_uri=f"file://{files_path}/def.json",
-                    dictionary_uri=f"file://{files_path}/dict.csv",
+                    definition_file_uri=(files_path / "def.json").as_uri(),
+                    dictionary_uri=(files_path / "dict.csv").as_uri(),
                     diagnosis="diabetes",
                     region="us",
                 )

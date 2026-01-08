@@ -135,19 +135,19 @@ class TestCacheRegistryEdgeCases:
         )
 
         db_path = str(tmp_path / "test.db")
-        registry = SqliteCacheRegistry(db_path)
-        key = "test-key"
+        with SqliteCacheRegistry(db_path) as registry:
+            key = "test-key"
 
-        # First, set in progress
-        assert registry.set_in_progress(key, "run-1") is True
+            # First, set in progress
+            assert registry.set_in_progress(key, "run-1") is True
 
-        # Mark as failed
-        registry.set_failed(key, "Error occurred")
-        assert registry.get_status(key) == CacheStatus.FAILED
+            # Mark as failed
+            registry.set_failed(key, "Error occurred")
+            assert registry.get_status(key) == CacheStatus.FAILED
 
-        # Retry should succeed
-        assert registry.set_in_progress(key, "run-2") is True
-        assert registry.get_status(key) == CacheStatus.IN_PROGRESS
+            # Retry should succeed
+            assert registry.set_in_progress(key, "run-2") is True
+            assert registry.get_status(key) == CacheStatus.IN_PROGRESS
 
     def test_sqlite_get_returns_none_without_response_json(
         self, tmp_path: Path
@@ -159,23 +159,23 @@ class TestCacheRegistryEdgeCases:
         )
 
         db_path = str(tmp_path / "test.db")
-        registry = SqliteCacheRegistry(db_path)
-        key = "test-key"
+        with SqliteCacheRegistry(db_path) as registry:
+            key = "test-key"
 
-        # Set in progress (no response_json yet)
-        registry.set_in_progress(key, "run-1")
+            # Set in progress (no response_json yet)
+            registry.set_in_progress(key, "run-1")
 
-        # Manually update to COMPLETED but without response_json
-        conn = registry._get_connection()
-        conn.execute(
-            "UPDATE cache_entries SET status = ? WHERE idempotency_key = ?",
-            (CacheStatus.COMPLETED.value, key),
-        )
-        conn.commit()
+            # Manually update to COMPLETED but without response_json
+            conn = registry._get_connection()
+            conn.execute(
+                "UPDATE cache_entries SET status = ? WHERE idempotency_key = ?",
+                (CacheStatus.COMPLETED.value, key),
+            )
+            conn.commit()
 
-        # Get should return None because response_json is NULL
-        result = registry.get(key)
-        assert result is None
+            # Get should return None because response_json is NULL
+            result = registry.get(key)
+            assert result is None
 
     def test_inmemory_concurrent_set_in_progress(self) -> None:
         """Test concurrent set_in_progress only allows one winner."""

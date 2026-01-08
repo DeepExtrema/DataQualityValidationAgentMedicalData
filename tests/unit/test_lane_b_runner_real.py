@@ -91,17 +91,17 @@ class TestMDPTRunnerCuratedPackExecution:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{patients}",
+                    uri=patients.as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="observations",
-                    uri=f"file://{observations}",
+                    uri=observations.as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="medications",
-                    uri=f"file://{medications}",
+                    uri=medications.as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]
@@ -158,7 +158,7 @@ class TestMDPTRunnerMapperFailures:
             tables=[
                 TableRef(
                     name="observations",  # Only observations, no patients
-                    uri=f"file://{observations}",
+                    uri=observations.as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]
@@ -196,7 +196,7 @@ class TestMDPTRunnerMapperFailures:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{patients}",
+                    uri=patients.as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]
@@ -234,7 +234,7 @@ class TestMDPTRunnerPackMissing:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{patients}",
+                    uri=patients.as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]

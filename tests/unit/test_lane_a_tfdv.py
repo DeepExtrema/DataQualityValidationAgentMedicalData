@@ -13,6 +13,9 @@ from typing import Any
 import pandas as pd
 import pytest
 
+# Skip all tests in this module if TFDV is not available
+pytest.importorskip("tensorflow_data_validation", reason="TFDV not installed")
+
 from src.contracts.common_models import LaneStatus
 from src.contracts.tfdv_models import TFDVAnomalyInfo
 
@@ -196,7 +199,7 @@ class TestSchemaOperations:
         infer_schema(stats, output_path=schema_path)
 
         # Load with file:// URI
-        loaded_schema = load_schema(f"file://{schema_path}")
+        loaded_schema = load_schema(Path(schema_path).as_uri())
         assert loaded_schema is not None
 
     def test_load_schema_file_not_found(self) -> None:

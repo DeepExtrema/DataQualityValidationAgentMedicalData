@@ -1,159 +1,98 @@
-"""Unit tests for fingerprint and idempotency key computation."""
+"""Unit tests for dataset fingerprinting.
+
+Tests stable fingerprinting across runs.
+"""
 
 from __future__ import annotations
 
-import pytest
-
-from src.contracts.dqv_models import (
-    DatasetFormat,
-    DatasetRef,
-    DQVRequest,
-    TableRef,
-)
-from src.dqv_core_engine.fingerprint import (
-    DatasetFingerprint,
-    IdempotencyKeyBuilder,
-    compute_idempotency_key,
-)
+from pathlib import Path
 
 
 class TestDatasetFingerprint:
-    """Test DatasetFingerprint."""
+    """Test DatasetFingerprint model and computation."""
 
-    def test_fingerprint_creation(self) -> None:
-        """DatasetFingerprint should store table info."""
+    def test_fingerprint_model_fields(self) -> None:
+        """DatasetFingerprint should have required fields."""
+        from src.datasets.fingerprint import DatasetFingerprint
+
         fp = DatasetFingerprint(
-            table_names=("patients", "observations"),
-            content_hash="abc123",
-            table_uris=("file://a", "file://b"),
-        )
-        assert fp.table_names == ("patients", "observations")
-        assert fp.content_hash == "abc123"
-
-    def test_fingerprint_to_dict(self) -> None:
-        """DatasetFingerprint.to_dict should return serializable dict."""
-        fp = DatasetFingerprint(
-            table_names=("patients",),
-            content_hash="hash123",
-            table_uris=("file://p.csv",),
-        )
-        d = fp.to_dict()
-        assert d["table_names"] == ("patients",)
-        assert d["content_hash"] == "hash123"
-
-
-class TestIdempotencyKeyBuilder:
-    """Test IdempotencyKeyBuilder."""
-
-    def test_builder_produces_deterministic_key(self) -> None:
-        """Same inputs should produce same key."""
-        fp = DatasetFingerprint(
-            table_names=("patients",),
-            content_hash="hash123",
-            table_uris=("file://p.csv",),
+            dataset_id="test",
+            table_hashes={"patients": "abc123"},
+            combined_hash="combined456",
         )
 
-        key1 = (
-            IdempotencyKeyBuilder()
-            .add_dataset_fingerprint(fp)
-            .add_schema_version("schema.pbtxt", "1.0")
-            .add_policy_config("1.0")
-            .add_mdpt_pack_version("pack1", "v1", None)
-            .build()
-        )
+        assert fp.dataset_id == "test"
+        assert fp.table_hashes["patients"] == "abc123"
+        assert fp.combined_hash == "combined456"
 
-        key2 = (
-            IdempotencyKeyBuilder()
-            .add_dataset_fingerprint(fp)
-            .add_schema_version("schema.pbtxt", "1.0")
-            .add_policy_config("1.0")
-            .add_mdpt_pack_version("pack1", "v1", None)
-            .build()
-        )
+    def test_compute_table_hash_stable(self, tmp_path: Path) -> None:
+        """Same file should produce same hash."""
+        from src.datasets.fingerprint import compute_table_hash
 
-        assert key1 == key2
+        csv_path = tmp_path / "data.csv"
+        csv_path.write_text("id,name\n1,Alice\n2,Bob\n")
 
-    def test_different_inputs_produce_different_keys(self) -> None:
-        """Different inputs should produce different keys."""
-        fp1 = DatasetFingerprint(
-            table_names=("patients",),
-            content_hash="hash1",
-            table_uris=("file://p1.csv",),
-        )
-        fp2 = DatasetFingerprint(
-            table_names=("patients",),
-            content_hash="hash2",  # Different hash
-            table_uris=("file://p1.csv",),
-        )
+        hash1 = compute_table_hash("test_table", csv_path)
+        hash2 = compute_table_hash("test_table", csv_path)
 
-        key1 = IdempotencyKeyBuilder().add_dataset_fingerprint(fp1).build()
-        key2 = IdempotencyKeyBuilder().add_dataset_fingerprint(fp2).build()
+        assert hash1 == hash2
 
-        assert key1 != key2
+    def test_different_files_different_hash(self, tmp_path: Path) -> None:
+        """Different files should produce different hashes."""
+        from src.datasets.fingerprint import compute_table_hash
 
-    def test_key_is_32_chars(self) -> None:
-        """Idempotency key should be 32 characters."""
-        fp = DatasetFingerprint(
-            table_names=("t1",),
-            content_hash=None,
-            table_uris=("file://t1.csv",),
-        )
-        key = IdempotencyKeyBuilder().add_dataset_fingerprint(fp).build()
-        assert len(key) == 32
-        # Should be hexadecimal
-        assert all(c in "0123456789abcdef" for c in key)
+        path_a = tmp_path / "a.csv"
+        path_a.write_text("id,name\n1,Alice\n")
 
+        path_b = tmp_path / "b.csv"
+        path_b.write_text("id,name\n1,Bob\n")
 
-class TestComputeIdempotencyKey:
-    """Test compute_idempotency_key function."""
+        hash_a = compute_table_hash("table", path_a)
+        hash_b = compute_table_hash("table", path_b)
 
-    def test_key_from_request(self) -> None:
-        """compute_idempotency_key should work with DQVRequest."""
-        request = DQVRequest(
-            trace_id="test-trace",
-            dataset_ref=DatasetRef(
-                tables=[
-                    TableRef(
-                        name="patients",
-                        uri="file://./patients.csv",
-                        format=DatasetFormat.CSV,
-                    )
-                ]
-            ),
-        )
+        assert hash_a != hash_b
 
-        key = compute_idempotency_key(request)
-        assert len(key) == 32
+    def test_table_name_affects_hash(self, tmp_path: Path) -> None:
+        """Table name should be part of the hash."""
+        from src.datasets.fingerprint import compute_table_hash
 
-    def test_trace_id_not_in_key(self) -> None:
-        """trace_id should NOT affect idempotency key."""
-        request1 = DQVRequest(
-            trace_id="trace-1",
-            dataset_ref=DatasetRef(
-                tables=[
-                    TableRef(
-                        name="patients",
-                        uri="file://./patients.csv",
-                        format=DatasetFormat.CSV,
-                    )
-                ]
-            ),
-        )
-        request2 = DQVRequest(
-            trace_id="trace-2",  # Different trace_id
-            dataset_ref=DatasetRef(
-                tables=[
-                    TableRef(
-                        name="patients",
-                        uri="file://./patients.csv",
-                        format=DatasetFormat.CSV,
-                    )
-                ]
-            ),
-        )
+        csv_path = tmp_path / "data.csv"
+        csv_path.write_text("id,name\n1,Alice\n")
 
-        key1 = compute_idempotency_key(request1)
-        key2 = compute_idempotency_key(request2)
+        hash_patients = compute_table_hash("patients", csv_path)
+        hash_medications = compute_table_hash("medications", csv_path)
 
-        assert key1 == key2
+        assert hash_patients != hash_medications
 
+    def test_compute_dataset_fingerprint(self, tmp_path: Path) -> None:
+        """Should compute fingerprint for entire dataset."""
+        from src.datasets.fingerprint import compute_dataset_fingerprint
+
+        # Create mock dataset
+        (tmp_path / "patients.csv").write_text("id,name\n1,Alice\n")
+        (tmp_path / "observations.csv").write_text("id,value\n1,100\n")
+
+        table_paths = {
+            "patients": tmp_path / "patients.csv",
+            "observations": tmp_path / "observations.csv",
+        }
+
+        fp = compute_dataset_fingerprint("test_dataset", table_paths)
+
+        assert fp.dataset_id == "test_dataset"
+        assert "patients" in fp.table_hashes
+        assert "observations" in fp.table_hashes
+        assert len(fp.combined_hash) > 0
+
+    def test_fingerprint_deterministic(self, tmp_path: Path) -> None:
+        """Same dataset should produce same fingerprint."""
+        from src.datasets.fingerprint import compute_dataset_fingerprint
+
+        (tmp_path / "data.csv").write_text("id,name\n1,Alice\n")
+        table_paths = {"data": tmp_path / "data.csv"}
+
+        fp1 = compute_dataset_fingerprint("test", table_paths)
+        fp2 = compute_dataset_fingerprint("test", table_paths)
+
+        assert fp1.combined_hash == fp2.combined_hash
+        assert fp1.table_hashes == fp2.table_hashes

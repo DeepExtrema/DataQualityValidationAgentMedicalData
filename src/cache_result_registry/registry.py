@@ -310,3 +310,20 @@ class SqliteCacheRegistry:
         conn.execute("DELETE FROM cache_entries")
         conn.commit()
 
+    def close(self) -> None:
+        """Close all database connections.
+        
+        This is important on Windows where SQLite file locks prevent
+        temp directory cleanup. Call this before deleting the database file.
+        """
+        if hasattr(self._local, "conn"):
+            self._local.conn.close()
+            del self._local.conn
+
+    def __enter__(self) -> "SqliteCacheRegistry":
+        """Context manager entry."""
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        """Context manager exit - close connections."""
+        self.close()

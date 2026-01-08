@@ -54,17 +54,17 @@ class TestLargeFixtures:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{paths['patients']}",
+                    uri=Path(paths['patients']).as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="observations",
-                    uri=f"file://{paths['observations']}",
+                    uri=Path(paths['observations']).as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="medications",
-                    uri=f"file://{paths['medications']}",
+                    uri=Path(paths['medications']).as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]
@@ -151,17 +151,17 @@ class TestLargeFixtures:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{corrupted_dir / 'patients.csv'}",
+                    uri=(corrupted_dir / 'patients.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="observations",
-                    uri=f"file://{corrupted_dir / 'observations.csv'}",
+                    uri=(corrupted_dir / 'observations.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="medications",
-                    uri=f"file://{corrupted_dir / 'medications.csv'}",
+                    uri=(corrupted_dir / 'medications.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]
@@ -245,17 +245,17 @@ class TestLargeFixtures:
             tables=[
                 TableRef(
                     name="patients",
-                    uri=f"file://{corrupted_dir / 'patients.csv'}",
+                    uri=(corrupted_dir / 'patients.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="observations",
-                    uri=f"file://{corrupted_dir / 'observations.csv'}",
+                    uri=(corrupted_dir / 'observations.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
                 TableRef(
                     name="medications",
-                    uri=f"file://{corrupted_dir / 'medications.csv'}",
+                    uri=(corrupted_dir / 'medications.csv').as_uri(),
                     format=DatasetFormat.CSV,
                 ),
             ]

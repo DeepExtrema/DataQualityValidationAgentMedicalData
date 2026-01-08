@@ -137,6 +137,6 @@ class TestLocalArtifactStore:
 
             # Read with file:// URI
             full_path = Path(tmpdir) / "test.txt"
-            result = store.get(f"file://{full_path}")
+            result = store.get(full_path.as_uri())
 
             assert result == b"data"
