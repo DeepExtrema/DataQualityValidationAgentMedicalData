@@ -1,0 +1,51 @@
+{
+  "metadata": {
+    "timestamp": "2026-01-08T05:19:59.110359+00:00",
+    "python_version": "3.11",
+    "agent_version": "0.1.0",
+    "commit_hash": null
+  },
+  "config": {
+    "dataset_id": "kaggle",
+    "run_mode": "full",
+    "timeout_seconds": 300,
+    "seed": 42
+  },
+  "dataset_fingerprint": "2c8132f9d41a069f",
+  "lane_outcomes": [
+    {
+      "lane_name": "lane_a",
+      "ran": true,
+      "skipped_reason": null,
+      "duration_seconds": 0.0009996891021728516
+    },
+    {
+      "lane_name": "lane_b",
+      "ran": false,
+      "skipped_reason": "Lane B disabled in config",
+      "duration_seconds": null
+    }
+  ],
+  "metrics": {
+    "quality": {
+      "gate_decision": "PASS",
+      "anomaly_count": 0,
+      "test_failure_count": 0
+    },
+    "reliability": {
+      "total_duration_seconds": 0.4867680072784424,
+      "timeout_occurred": false,
+      "error_count": 1
+    },
+    "data_quality": {
+      "overall_missingness_rate": 0.02730210839043124,
+      "duplicate_row_rate": 0.0,
+      "schema_drift_detected": false
+    },
+    "observability": {
+      "trace_id_present": true,
+      "execution_log_present": true,
+      "telemetry_events_count": 2
+    }
+  }
+}

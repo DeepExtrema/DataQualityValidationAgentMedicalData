@@ -1,0 +1,6 @@
+{
+  "dataset_id": "synthea_example",
+  "run_mode": "full",
+  "timeout_seconds": 300,
+  "seed": 42
+}

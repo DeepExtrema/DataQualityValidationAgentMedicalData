@@ -1,0 +1,71 @@
+{
+  "dataset_id": "synthea_example",
+  "display_name": "Synthea-like Example Dataset",
+  "owner": "DQV Team",
+  "domain": "ehr",
+  "format": "csv",
+  "tables": [
+    {
+      "name": "patients",
+      "path": "patients.csv",
+      "primary_key": "Id",
+      "required_columns": [
+        "Id",
+        "BIRTHDATE",
+        "GENDER",
+        "RACE",
+        "ETHNICITY"
+      ],
+      "dtype_hints": {
+        "Id": "string"
+      }
+    },
+    {
+      "name": "observations",
+      "path": "observations.csv",
+      "primary_key": null,
+      "required_columns": [
+        "PATIENT",
+        "CODE",
+        "VALUE",
+        "UNITS",
+        "DATE"
+      ],
+      "dtype_hints": {
+        "PATIENT": "string",
+        "CODE": "string"
+      }
+    },
+    {
+      "name": "medications",
+      "path": "medications.csv",
+      "primary_key": null,
+      "required_columns": [
+        "PATIENT",
+        "CODE",
+        "DESCRIPTION",
+        "START"
+      ],
+      "dtype_hints": {
+        "PATIENT": "string",
+        "CODE": "string"
+      }
+    }
+  ],
+  "dqv_profile": {
+    "expect_medical_shape": true,
+    "lane_b_expected_tables": [
+      "patients",
+      "observations",
+      "medications"
+    ],
+    "max_rows_for_fast_tests": 200,
+    "enable_large_run": true
+  },
+  "tags": [
+    "synthea",
+    "ehr",
+    "test"
+  ],
+  "notes": "Synthea-like test dataset for Lane A and Lane B validation."
+}

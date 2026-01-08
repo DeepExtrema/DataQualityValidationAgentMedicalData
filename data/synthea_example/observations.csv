@@ -1,0 +1,11 @@
+PATIENT,CODE,VALUE,UNITS,DATE,DESCRIPTION
+p1,8302-2,178,cm,2023-01-15,Body Height
+p1,29463-7,75,kg,2023-01-15,Body Weight
+p1,8480-6,120,mmHg,2023-01-15,Systolic Blood Pressure
+p2,8302-2,165,cm,2023-02-20,Body Height
+p2,29463-7,62,kg,2023-02-20,Body Weight
+p2,8480-6,118,mmHg,2023-02-20,Systolic Blood Pressure
+p3,8302-2,175,cm,2023-03-10,Body Height
+p3,29463-7,80,kg,2023-03-10,Body Weight
+p4,8480-6,135,mmHg,2023-04-05,Systolic Blood Pressure
+p5,8302-2,170,cm,2023-05-12,Body Height

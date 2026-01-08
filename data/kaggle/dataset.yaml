@@ -1,0 +1,40 @@
+dataset_id: kaggle
+display_name: Kaggle Healthcare Datasets
+owner: Kaggle Community
+domain: healthcare
+format: csv
+tables:
+  - name: diabetic_readmission
+    path: diabetic_data.csv
+    primary_key: encounter_id
+    required_columns:
+      - encounter_id
+      - patient_nbr
+      - race
+      - gender
+      - age
+    dtype_hints:
+      encounter_id: string
+      patient_nbr: string
+  - name: appointment_noshow
+    path: KaggleV2-May-2016.csv
+    primary_key: AppointmentID
+    required_columns:
+      - PatientId
+      - AppointmentID
+      - Gender
+      - Age
+    dtype_hints:
+      PatientId: string
+      AppointmentID: string
+dqv_profile:
+  expect_medical_shape: false
+  lane_b_expected_tables: []
+  max_rows_for_fast_tests: 200
+  enable_large_run: true
+tags:
+  - kaggle
+  - healthcare
+  - diabetes
+  - appointments
+notes: Sample Kaggle healthcare datasets for evaluation testing.
