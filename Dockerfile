@@ -38,6 +38,7 @@ RUN mkdir -p /app/artifacts
 ENV PYTHONPATH=/app/src
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV DQV_DOCKER=1
 
 # Default command: run all tests with coverage
 CMD ["pytest", "-q", "--cov=src", "--cov-fail-under=90"]
