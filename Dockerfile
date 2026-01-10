@@ -14,9 +14,9 @@ WORKDIR /app
 COPY requirements.txt ./
 
 # DEBUG: Show requirements being used (cache buster line below)
-# CACHE_BUSTER: 2026-01-07-v2
+# CACHE_BUSTER: 2026-01-10-tiktoken
 RUN echo "=== REQUIREMENTS.TXT CHECK ===" && \
-    cat requirements.txt | grep pandas && \
+    cat requirements.txt | grep -E "(pandas|tiktoken)" && \
     echo "==============================="
 
 # Install Python dependencies from requirements.txt

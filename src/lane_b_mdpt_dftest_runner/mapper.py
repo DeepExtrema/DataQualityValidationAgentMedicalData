@@ -54,7 +54,9 @@ class SyntheaToMDPTMapper:
 
         # Map birth date
         if "BIRTHDATE" in patients_df.columns:
-            result["birth_datetime"] = pd.to_datetime(patients_df["BIRTHDATE"])
+            result["birth_datetime"] = pd.to_datetime(
+                patients_df["BIRTHDATE"], errors="coerce"
+            )
 
         # Map race
         if "RACE" in patients_df.columns:
@@ -97,7 +99,9 @@ class SyntheaToMDPTMapper:
 
         # Map date
         if "DATE" in observations_df.columns:
-            result["measurement_datetime"] = pd.to_datetime(observations_df["DATE"])
+            result["measurement_datetime"] = pd.to_datetime(
+                observations_df["DATE"], errors="coerce"
+            )
 
         # Map description
         if "DESCRIPTION" in observations_df.columns:
@@ -131,13 +135,13 @@ class SyntheaToMDPTMapper:
         # Map start date
         if "START" in medications_df.columns:
             result["drug_exposure_start_datetime"] = pd.to_datetime(
-                medications_df["START"]
+                medications_df["START"], errors="coerce"
             )
 
         # Map end date
         if "STOP" in medications_df.columns:
             result["drug_exposure_end_datetime"] = pd.to_datetime(
-                medications_df["STOP"]
+                medications_df["STOP"], errors="coerce"
             )
 
         # Map reason

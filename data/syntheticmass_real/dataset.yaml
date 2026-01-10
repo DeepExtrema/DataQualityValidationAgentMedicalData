@@ -1,0 +1,9 @@
+dataset_id: syntheticmass_real
+description: Synthetic healthcare data for testing
+tables:
+  - name: patients
+    file: patients.csv
+    format: csv
+  - name: allergies
+    file: allergies.csv
+    format: csv

@@ -20,6 +20,9 @@ from src.contracts.mdpt_models import (
 )
 from src.data_access_adapters.readers import read_dataset
 from src.lane_b_mdpt_dftest_runner.mapper import MapperError, SyntheaToMDPTMapper
+from src.lane_b_mdpt_dftest_runner.generated_pack_executor import (
+    GeneratedPackExecutor,
+)
 from src.lane_b_mdpt_dftest_runner.pack_validator import (
     PackValidationError,
     PackValidator,
@@ -74,6 +77,16 @@ class MDPTRunnerImpl:
             artifact_store=self._artifact_store,
             timeout_seconds=timeout_seconds,
         )
+
+        # Create generated pack executor if mdpt_repo_path is provided
+        if mdpt_repo_path:
+            self._generated_pack_executor = GeneratedPackExecutor(
+                mdpt_repo_path=Path(mdpt_repo_path),
+                artifact_store=self._artifact_store,
+                timeout_seconds=timeout_seconds,
+            )
+        else:
+            self._generated_pack_executor = None
 
     def check_prerequisites(self, config: "MDPTConfig") -> tuple[bool, str | None]:
         """Check if prerequisites for running are met.
@@ -282,12 +295,15 @@ class MDPTRunnerImpl:
                 latency_ms=latency_ms,
             )
 
-        # Generated pack implementation would:
-        # 1. Prepare isolated workdir
-        # 2. Run evaluate_data.py to generate test suite
-        # 3. Execute generated tests
-        # 4. Collect and normalize results
+        # Check if executor is available
+        if not self._generated_pack_executor:
+            return MDPTOutcome(
+                status=LaneStatus.ERROR,
+                message="Generated pack executor not initialized (mdpt_repo_path not provided)",
+                latency_ms=latency_ms,
+            )
 
+        # Create pack reference
         pack_ref = ReferencePackRef(
             pack_id=f"generated_{config.diagnosis}_{config.region}",
             pack_version="generated",
@@ -296,9 +312,61 @@ class MDPTRunnerImpl:
             region=config.region,
         )
 
+        # Execute generated pack
+        result = self._generated_pack_executor.execute(
+            data_df=data_df,
+            measurement_df=measurement_df,
+            drug_df=drug_df,
+            artifact_root=artifact_root,
+        )
+
+        latency_ms = int((time.time() - start_time) * 1000)
+
+        # Handle preflight failure
+        if result.status == "PREFLIGHT_FAILED":
+            return MDPTOutcome(
+                status=LaneStatus.ERROR,
+                message=f"Preflight check failed: {result.error_message}",
+                reference_pack=pack_ref,
+                latency_ms=latency_ms,
+            )
+
+        # Handle execution error
+        if result.status == "ERROR":
+            return MDPTOutcome(
+                status=LaneStatus.ERROR,
+                message=f"MDPT execution failed: {result.error_message}",
+                reference_pack=pack_ref,
+                latency_ms=latency_ms,
+            )
+
+        # Success - collect results
+        test_results = self._results_collector.collect_from_directory(
+            Path(artifact_root)
+        )
+        summary = self._results_collector.compute_summary(test_results)
+        status = self._results_collector.determine_status(summary)
+
+        # Build artifacts
+        artifacts = MDPTArtifacts(
+            diagnoses_results=ArtifactURI(
+                uri=f"file://{artifact_root}/test_results_diagnoses.json"
+            ),
+            measurements_results=ArtifactURI(
+                uri=f"file://{artifact_root}/test_results_measurements.json"
+            ),
+            drugs_results=ArtifactURI(
+                uri=f"file://{artifact_root}/test_results_drugs.json"
+            ),
+        )
+
         return MDPTOutcome(
-            status=LaneStatus.SKIPPED,
+            status=status,
+            artifacts=artifacts,
+            summary=summary,
+            test_results=test_results,
             reference_pack=pack_ref,
-            message="Generated pack execution not yet implemented",
+            score=summary.pass_rate,
             latency_ms=latency_ms,
+            message=f"Generated pack executed: {summary.total_tests} tests",
         )

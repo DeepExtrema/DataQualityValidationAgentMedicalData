@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker build:*)",
+      "Bash(docker run:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)"
+    ]
+  }
+}
