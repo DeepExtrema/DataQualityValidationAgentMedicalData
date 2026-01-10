@@ -1,7 +1,7 @@
 # E2E DQV System Test Report
 
-**Timestamp:** 20260110_221832
-**Generated:** 2026-01-10T22:19:13.645598
+**Timestamp:** 20260110_225720
+**Generated:** 2026-01-10T22:57:58.951221
 
 ## Summary Statistics
 
@@ -30,5 +30,5 @@
 
 - **Status:** SUCCESS
 - **Gate:** WARN
-- **Lane A:** PASS (17160ms)
-- **Lane B:** ERROR (8726ms)
+- **Lane A:** PASS (16529ms)
+- **Lane B:** ERROR (8521ms)

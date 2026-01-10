@@ -677,11 +677,27 @@ def main() -> int:
 
             # Build request
             tfdv_config = TFDVConfig(enabled=True, infer_schema=True)
-            mdpt_config = MDPTConfig(
-                enabled=lane_b_enabled,
-                mode=MDPTMode.CURATED_PACK,
-                pack_id=pack_id if lane_b_enabled else None,
-            )
+
+            # Get MDPT mode from environment
+            mdpt_mode_str = os.environ.get("DQV_MDPT_MODE", "curated_pack").upper()
+            mdpt_mode = MDPTMode.GENERATED_PACK if mdpt_mode_str == "GENERATED_PACK" else MDPTMode.CURATED_PACK
+
+            # Build MDPT config based on mode
+            if mdpt_mode == MDPTMode.GENERATED_PACK:
+                mdpt_config = MDPTConfig(
+                    enabled=lane_b_enabled,
+                    mode=mdpt_mode,
+                    definition_file_uri="file:///app/mdpt-main/definitions_and_dictionaries/disease_definition_generated.json",
+                    dictionary_uri="file:///app/mdpt-main/definitions_and_dictionaries/synthea_columns minimized.csv",
+                    diagnosis="General",  # Generic diagnosis for test dataset
+                    region="Synthetic",   # Generic region for test dataset
+                )
+            else:
+                mdpt_config = MDPTConfig(
+                    enabled=lane_b_enabled,
+                    mode=mdpt_mode,
+                    pack_id=pack_id if lane_b_enabled else None,
+                )
             policy_config = PolicyConfig()
 
             request = DQVRequest(
@@ -778,7 +794,10 @@ def main() -> int:
 
             # Create runners
             tfdv_runner = TFDVRunnerImpl()
-            mdpt_runner = MDPTRunnerImpl(artifact_store=artifact_store)
+            mdpt_runner = MDPTRunnerImpl(
+                artifact_store=artifact_store,
+                mdpt_repo_path="/app/mdpt-main",  # Path to mdpt-main repo in Docker
+            )
 
             # Create service (check signature for telemetry)
             service_sig = inspect.signature(DQVServiceImpl.__init__)

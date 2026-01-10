@@ -106,6 +106,9 @@ class GeneratedPackExecutor:
         """
         import pandas as pd
 
+        # DEBUG: Create marker to verify execute() is being called
+        self._store.put_text(f"{artifact_root}/DEBUG_execute_called.txt", "execute() was called")
+
         # Create temp workdir
         workdir = Path(tempfile.mkdtemp(prefix="mdpt_workdir_"))
 
@@ -113,8 +116,14 @@ class GeneratedPackExecutor:
             # Stage files
             self._stage_mdpt_scripts(workdir)
 
+            # Create MDPT directory structure
+            self._create_mdpt_directories(workdir)
+
             # Write dataframes as CSVs
             self._write_dataframes(workdir, data_df, measurement_df, drug_df)
+
+            # Create disease definition files
+            self._create_disease_definition(workdir)
 
             # Apply patches
             self._apply_patches(workdir)
@@ -162,6 +171,25 @@ class GeneratedPackExecutor:
             if src.exists():
                 shutil.copy(src, workdir / script)
 
+    def _create_mdpt_directories(self, workdir: Path) -> None:
+        """Create directory structure expected by MDPT.
+
+        Args:
+            workdir: Temporary work directory
+        """
+        # Create definitions_and_dictionaries folder
+        defs_dir = workdir / "definitions_and_dictionaries"
+        defs_dir.mkdir(exist_ok=True)
+
+        # Copy dictionary CSV from mdpt-main if it exists
+        dict_source = self._mdpt_repo / "definitions_and_dictionaries" / "synthea_columns minimized.csv"
+        if dict_source.exists():
+            shutil.copy(dict_source, defs_dir / "synthea_columns minimized.csv")
+
+        # Create results folder (will be created later by evaluate_data, but create it now)
+        results_dir = workdir / "results_for_paper2"
+        results_dir.mkdir(exist_ok=True)
+
     def _write_dataframes(
         self,
         workdir: Path,
@@ -184,14 +212,44 @@ class GeneratedPackExecutor:
         measurement_df.to_csv(workdir / "measurements.csv", index=False)
         drug_df.to_csv(workdir / "drugs.csv", index=False)
 
+    def _create_disease_definition(self, workdir: Path) -> None:
+        """Create disease definition JSON file.
+
+        Args:
+            workdir: Temporary work directory
+        """
+        defs_dir = workdir / "definitions_and_dictionaries"
+
+        # Create a generic disease definition for the dataset
+        disease_def = {
+            "population": {
+                "diagnosis": "General",
+                "region": "Synthetic"
+            },
+            "data": {
+                "coding": "SNOMED-CT",
+                "drug": "RxNorm",
+                "procedure": "SNOMED-CT",
+                "lab": "LOINC",
+                "data_structure": "synthea_columns minimized.csv"
+            }
+        }
+
+        # Write definition file
+        def_path = defs_dir / "disease_definition_generated.json"
+        with open(def_path, "w") as f:
+            json.dump(disease_def, f, indent=4)
+
     def _apply_patches(self, workdir: Path) -> None:
-        """Apply patches to staged files to remove dead imports.
+        """Apply patches to staged files to remove dead imports and use generated config.
 
         Patch C: Remove dead imports from evaluate_data.py:
         - from write_tests import write_tests
         - import write_tests
         - from validate_tests import validate_tests
         - import validate_tests
+
+        Patch D: Change definition file to use generated one
 
         Args:
             workdir: Temporary work directory
@@ -224,6 +282,12 @@ class GeneratedPackExecutor:
         if patches_applied != 4:
             # Log warning but continue - don't fail hard
             print(f"WARNING: Expected 4 patches but applied {patches_applied}")
+
+        # Patch the definition file path to use our generated one
+        content = content.replace(
+            'definition_file = json.load(open("disease_definition_path_mimic.json"))',
+            'definition_file = json.load(open("disease_definition_generated.json"))'
+        )
 
         # Write patched version
         patched_path = workdir / "evaluate_data_patched.py"
