@@ -55,6 +55,8 @@ class GeneratedPackExecutor:
         "AZURE_OPENAI_DEPLOYMENT",
         "AZURE_API_KEY_4o",
         "AZURE_ENDPOINT_4o",
+        "AZURE_DEPLOYMENT_NAME_4o",
+        "AZURE_ENDPOINT_EMBEDDING",
         # Google Search
         "GOOGLE_API_KEY",
         "GOOGLE_SEARCH_ENGINE_ID",
@@ -330,6 +332,21 @@ class GeneratedPackExecutor:
             'definition_file = json.load(open("disease_definition_path_mimic.json"))',
             'definition_file = json.load(open("disease_definition_generated.json"))'
         )
+
+        # Patch model names to use environment variables with fallback defaults
+        # This allows users to specify their Azure deployment name
+        # Replace: model = "gpt-4o-3" with model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")
+        model_patches = [
+            (r'model\s*=\s*["\']gpt-4o-3["\']',
+             'model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")'),
+            (r'model\s*=\s*["\']gpt-4o-2["\']',
+             'model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")'),
+            (r'model\s*=\s*["\']gpt-4o["\'](?!\s*#)',
+             'model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")'),
+        ]
+
+        for pattern, replacement in model_patches:
+            content = re.sub(pattern, replacement, content)
 
         # Write patched version
         patched_path = workdir / "evaluate_data_patched.py"

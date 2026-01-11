@@ -12,7 +12,7 @@ def get_concepts(query, n_results):
 
     openai_ef = embedding_functions.OpenAIEmbeddingFunction(
                     api_key=os.environ["AZURE_API_KEY_4o"],
-                    api_base=os.environ["AZURE_ENDPIONT_EMBEDDING"],
+                    api_base=os.environ["AZURE_ENDPOINT_EMBEDDING"],
                     api_type="azure",
                     api_version="2024-05-01-preview",
                     model_name=model
