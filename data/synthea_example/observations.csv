@@ -1,0 +1,21 @@
+DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE
+2020-01-01,PAT1,ENC1,12345678,Test observation,1,unit,numeric
+2020-01-01,PAT1,ENC2,12345678,Test observation,2,unit,numeric
+2020-01-01,PAT1,ENC3,12345678,Test observation,3,unit,numeric
+2020-01-01,PAT1,ENC4,12345678,Test observation,4,unit,numeric
+2020-01-01,PAT1,ENC5,12345678,Test observation,5,unit,numeric
+2020-01-01,PAT2,ENC6,12345678,Test observation,6,unit,numeric
+2020-01-01,PAT2,ENC7,12345678,Test observation,7,unit,numeric
+2020-01-01,PAT2,ENC8,12345678,Test observation,8,unit,numeric
+2020-01-01,PAT2,ENC9,12345678,Test observation,9,unit,numeric
+2020-01-01,PAT2,ENC10,12345678,Test observation,10,unit,numeric
+2020-01-01,PAT3,ENC11,12345678,Test observation,11,unit,numeric
+2020-01-01,PAT3,ENC12,12345678,Test observation,12,unit,numeric
+2020-01-01,PAT3,ENC13,12345678,Test observation,13,unit,numeric
+2020-01-01,PAT3,ENC14,12345678,Test observation,14,unit,numeric
+2020-01-01,PAT3,ENC15,12345678,Test observation,15,unit,numeric
+2020-01-01,PAT4,ENC16,12345678,Test observation,16,unit,numeric
+2020-01-01,PAT4,ENC17,12345678,Test observation,17,unit,numeric
+2020-01-01,PAT4,ENC18,12345678,Test observation,18,unit,numeric
+2020-01-01,PAT4,ENC19,12345678,Test observation,19,unit,numeric
+2020-01-01,PAT4,ENC20,12345678,Test observation,20,unit,numeric

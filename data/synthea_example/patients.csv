@@ -1,0 +1,11 @@
+Id,BIRTHDATE,DEATHDATE,SSN,DRIVERS,PASSPORT,PREFIX,FIRST,LAST,SUFFIX,MAIDEN,MARITAL,RACE,ETHNICITY,GENDER,BIRTHPLACE,ADDRESS,CITY,STATE,ZIP
+PAT1,1990-01-01,,123-45-6789,,,Mr,First1,Last1,,,S,white,nonhispanic,M,City,1 Main St,Boston,MA,02115
+PAT2,1990-01-01,,123-45-6790,,,Mr,First2,Last2,,,S,white,nonhispanic,M,City,2 Main St,Boston,MA,02115
+PAT3,1990-01-01,,123-45-6791,,,Mr,First3,Last3,,,S,white,nonhispanic,M,City,3 Main St,Boston,MA,02115
+PAT4,1990-01-01,,123-45-6792,,,Mr,First4,Last4,,,S,white,nonhispanic,M,City,4 Main St,Boston,MA,02115
+PAT5,1990-01-01,,123-45-6793,,,Mr,First5,Last5,,,S,white,nonhispanic,M,City,5 Main St,Boston,MA,02115
+PAT6,1990-01-01,,123-45-6794,,,Ms,First6,Last6,,,S,white,nonhispanic,F,City,6 Main St,Boston,MA,02115
+PAT7,1990-01-01,,123-45-6795,,,Ms,First7,Last7,,,S,white,nonhispanic,F,City,7 Main St,Boston,MA,02115
+PAT8,1990-01-01,,123-45-6796,,,Ms,First8,Last8,,,S,white,nonhispanic,F,City,8 Main St,Boston,MA,02115
+PAT9,1990-01-01,,123-45-6797,,,Ms,First9,Last9,,,S,white,nonhispanic,F,City,9 Main St,Boston,MA,02115
+PAT10,1990-01-01,,123-45-6798,,,Ms,First10,Last10,,,S,white,nonhispanic,F,City,10 Main St,Boston,MA,02115
