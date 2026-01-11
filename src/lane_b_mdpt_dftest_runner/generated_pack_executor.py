@@ -335,6 +335,88 @@ class GeneratedPackExecutor:
         patched_path = workdir / "evaluate_data_patched.py"
         patched_path.write_text(content)
 
+        # Patch create_test_running_script.py for pandas compatibility
+        create_test_script_path = workdir / "create_test_running_script.py"
+        if create_test_script_path.exists():
+            script_content = create_test_script_path.read_text()
+
+            # Patch: wrap pd.set_option("future.no_silent_downcasting", True) in try/except
+            # This option doesn't exist in pandas <2.3, so we need to handle OptionError
+            # Match with flexible whitespace, quotes, and optional comments
+            pattern = r'^(\s*)pd\.set_option\(\s*["\']future\.no_silent_downcasting["\']\s*,\s*True\s*\)\s*(?:#.*)?$'
+
+            def replacement_func(match):
+                indent = match.group(1)
+                return (
+                    f'{indent}try:\n'
+                    f'{indent}    pd.set_option("future.no_silent_downcasting", True)\n'
+                    f'{indent}except Exception as e:\n'
+                    f'{indent}    # pandas versions without this option raise OptionError\n'
+                    f'{indent}    if e.__class__.__name__ == "OptionError":\n'
+                    f'{indent}        pass\n'
+                    f'{indent}    else:\n'
+                    f'{indent}        raise'
+                )
+
+            script_content, pandas_patch_count = re.subn(
+                pattern, replacement_func, script_content, flags=re.MULTILINE
+            )
+
+            if pandas_patch_count > 0:
+                create_test_script_path.write_text(script_content)
+                print(f"INFO: Patched pandas compatibility in create_test_running_script.py ({pandas_patch_count} replacements)")
+
+                # Compile check to ensure patch didn't break syntax
+                try:
+                    import py_compile
+                    py_compile.compile(str(create_test_script_path), doraise=True)
+                except SyntaxError as e:
+                    print(f"ERROR: Patched create_test_running_script.py has SyntaxError: {e}")
+                    raise
+            else:
+                print(f"WARNING: pandas compatibility patch not applied to create_test_running_script.py (pattern didn't match)")
+
+        # Patch write_validated_tests.py for pandas compatibility
+        write_validated_tests_path = workdir / "write_validated_tests.py"
+        if write_validated_tests_path.exists():
+            script_content = write_validated_tests_path.read_text()
+
+            # Patch: wrap pd.set_option("future.no_silent_downcasting", True) in try/except
+            # This option doesn't exist in pandas <2.3, so we need to handle OptionError
+            # Match with flexible whitespace, quotes, and optional comments
+            pattern = r'^(\s*)pd\.set_option\(\s*["\']future\.no_silent_downcasting["\']\s*,\s*True\s*\)\s*(?:#.*)?$'
+
+            def replacement_func(match):
+                indent = match.group(1)
+                return (
+                    f'{indent}try:\n'
+                    f'{indent}    pd.set_option("future.no_silent_downcasting", True)\n'
+                    f'{indent}except Exception as e:\n'
+                    f'{indent}    # pandas versions without this option raise OptionError\n'
+                    f'{indent}    if e.__class__.__name__ == "OptionError":\n'
+                    f'{indent}        pass\n'
+                    f'{indent}    else:\n'
+                    f'{indent}        raise'
+                )
+
+            script_content, pandas_patch_count = re.subn(
+                pattern, replacement_func, script_content, flags=re.MULTILINE
+            )
+
+            if pandas_patch_count > 0:
+                write_validated_tests_path.write_text(script_content)
+                print(f"INFO: Patched pandas compatibility in write_validated_tests.py ({pandas_patch_count} replacements)")
+
+                # Compile check to ensure patch didn't break syntax
+                try:
+                    import py_compile
+                    py_compile.compile(str(write_validated_tests_path), doraise=True)
+                except SyntaxError as e:
+                    print(f"ERROR: Patched write_validated_tests.py has SyntaxError: {e}")
+                    raise
+            else:
+                print(f"WARNING: pandas compatibility patch not applied to write_validated_tests.py (pattern didn't match)")
+
     def _run_preflight_check(
         self,
         workdir: Path,
@@ -355,14 +437,18 @@ class GeneratedPackExecutor:
         # Build environment
         env = self._build_env(pythonpath, workdir)
 
-        # Preflight script: try to import create_latex
+        # Preflight script: try to import critical MDPT modules
+        # This catches import-time errors before we run the full script
         preflight_script = """
 import sys
 import json
 import traceback
 
 try:
+    # Test imports that will be used by evaluate_data_patched.py
     from create_latex import create_latex
+    import create_test_running_script
+    from write_validated_tests import write_tests as write_validated_tests
     print("Preflight import check PASSED")
     sys.exit(0)
 except Exception as e:
