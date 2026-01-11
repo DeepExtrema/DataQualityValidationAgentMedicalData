@@ -168,12 +168,29 @@ def query_google(query: str) -> dict[str, Any]:
     response.raise_for_status()
     
     result = response.json()
-    
+
     # Log usage info
     remaining = limiter.get_remaining()
     print(f"[Google Search] Query {count}/95 today. Remaining: {remaining}")
-    
-    return result
+
+    # Convert Google Custom Search API format to Bing-compatible format
+    # Google format: {"items": [{"title", "link", "snippet"}, ...]}
+    # Bing format: {"webPages": {"value": [{"name", "url", "snippet"}, ...]}}
+    bing_compatible = {
+        "webPages": {
+            "value": []
+        }
+    }
+
+    if "items" in result:
+        for item in result["items"]:
+            bing_compatible["webPages"]["value"].append({
+                "name": item.get("title", ""),
+                "url": item.get("link", ""),
+                "snippet": item.get("snippet", ""),
+            })
+
+    return bing_compatible
 
 
 # Backwards compatibility alias
