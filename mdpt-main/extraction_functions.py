@@ -80,7 +80,11 @@ def make_df(text):
         df.columns = df.iloc[0]
         df.columns = df.columns.str.strip() #added later
         df = df[1:]
-        df = df.map(lambda x: x.strip() if isinstance(x, str) else x) #added later
+        # Use applymap for pandas compatibility (map was deprecated)
+        try:
+            df = df.map(lambda x: x.strip() if isinstance(x, str) else x)
+        except AttributeError:
+            df = df.applymap(lambda x: x.strip() if isinstance(x, str) else x)
         return NewTitle, df
 
 def make_py(text,count):
@@ -196,5 +200,10 @@ def json_to_df(data): #for converting the json response for vector search to a d
     tempList = []
     for item in data['documents'][0]:
         tempList.append(ast.literal_eval(item))
-    
+
+    # Handle empty results from vector database
+    if not tempList:
+        # Return empty DataFrame with correct columns
+        return pd.DataFrame(columns=['concept_id', 'concept_name', 'vocabulary_id', 'standard_concept', 'concept_code', 'invalid_reason'])
+
     return pd.DataFrame(tempList)[['concept_id', 'concept_name', 'vocabulary_id', 'standard_concept', 'concept_code', 'invalid_reason']]
