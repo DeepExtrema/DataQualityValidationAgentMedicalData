@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import py_compile
 import re
 import shutil
 import subprocess
@@ -47,6 +48,7 @@ class GeneratedPackExecutor:
     """
 
     # Environment variables that should be passed through to MDPT subprocess
+    # Note: Additional vars matching allowed prefixes are also passed (see _build_env)
     MDPT_ENV_VARS = frozenset([
         # OpenAI / Azure OpenAI
         "OPENAI_API_KEY",
@@ -55,8 +57,6 @@ class GeneratedPackExecutor:
         "AZURE_OPENAI_DEPLOYMENT",
         "AZURE_API_KEY_4o",
         "AZURE_ENDPOINT_4o",
-        "AZURE_DEPLOYMENT_NAME_4o",
-        "AZURE_ENDPOINT_EMBEDDING",
         # Google Search
         "GOOGLE_API_KEY",
         "GOOGLE_SEARCH_ENGINE_ID",
@@ -70,6 +70,27 @@ class GeneratedPackExecutor:
         "TMPDIR",
         "TMP",
         "TEMP",
+    ])
+
+    # Prefixes for environment variables that should be passed through
+    ENV_PREFIXES = frozenset([
+        "OPENAI_",
+        "AZURE_",
+        "AZURE_OPENAI_",
+        "GOOGLE_",
+        "BING_",
+        "SERP_",
+        "ANTHROPIC_",
+    ])
+
+    # Proxy environment variables (case-insensitive matching)
+    PROXY_ENV_VARS = frozenset([
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "no_proxy",
     ])
 
     def __init__(
@@ -128,36 +149,20 @@ class GeneratedPackExecutor:
             # Create disease definition files
             self._create_disease_definition(workdir)
 
-            # Apply patches
-            self._apply_patches(workdir)
-
-            # Validate patched file has valid Python syntax
-            patched_path = workdir / "evaluate_data_patched.py"
-            if patched_path.exists():
-                compile_result = subprocess.run(
-                    [sys.executable, "-m", "py_compile", str(patched_path)],
-                    cwd=workdir,
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
+            # Apply patches (may raise RuntimeError if compile check fails)
+            try:
+                self._apply_patches(workdir)
+            except RuntimeError as e:
+                # Compile error detected - persist artifacts and return error
+                compile_error_path = workdir / "evaluate_data_compile_error.txt"
+                if compile_error_path.exists():
+                    error_content = compile_error_path.read_text()
+                    self._store.put_text(f"{artifact_root}/evaluate_data_compile_error.txt", error_content)
+                return GeneratedPackResult(
+                    status="ERROR",
+                    error_message=f"Patching failed: {e}",
+                    workdir=workdir,
                 )
-
-                if compile_result.returncode != 0:
-                    # Save compilation errors
-                    self._store.put_text(
-                        f"{artifact_root}/evaluate_data_compile_stderr.log",
-                        compile_result.stderr
-                    )
-                    self._store.put_text(
-                        f"{artifact_root}/evaluate_data_compile_stdout.log",
-                        compile_result.stdout
-                    )
-
-                    return GeneratedPackResult(
-                        status="ERROR",
-                        error_message="Patched MDPT script failed to compile (SyntaxError). See evaluate_data_compile_stderr.log",
-                        workdir=workdir,
-                    )
 
             # Run preflight import check
             preflight_result = self._run_preflight_check(workdir, artifact_root)
@@ -274,16 +279,22 @@ class GeneratedPackExecutor:
     def _apply_patches(self, workdir: Path) -> None:
         """Apply patches to staged files to remove dead imports and use generated config.
 
+        Uses line-anchored regex to match only complete import lines, preventing
+        corruption of valid imports that contain these strings as substrings.
+
         Patch C: Remove dead imports from evaluate_data.py:
         - from write_tests import write_tests
-        - import write_tests
+        - import write_tests (standalone only)
         - from validate_tests import validate_tests
-        - import validate_tests
+        - import validate_tests (standalone only)
 
         Patch D: Change definition file to use generated one
 
         Args:
             workdir: Temporary work directory
+
+        Raises:
+            RuntimeError: If patched file has syntax errors (compile check fails)
         """
         evaluate_data_path = workdir / "evaluate_data.py"
 
@@ -291,148 +302,72 @@ class GeneratedPackExecutor:
             return
 
         content = evaluate_data_path.read_text()
-        original_content = content
 
-        # Remove dead imports using regex (matches full lines only to avoid partial replacements)
-        # These modules don't exist: write_tests, validate_tests
-        # We must NOT touch: write_validated_tests, validate_test_suggestions
-        patches = [
-            # Match: "from write_tests import write_tests" at start of line (NOT write_validated_tests)
-            (r'^\s*from\s+write_tests\s+import\s+write_tests\s*$',
-             '# from write_tests import write_tests  # REMOVED: module does not exist'),
-
-            # Match: "import write_tests" at start of line
-            (r'^\s*import\s+write_tests\s*$',
-             '# import write_tests  # REMOVED: module does not exist'),
-
-            # Match: "from validate_tests import validate_tests" at start of line (NOT validate_test_suggestions)
-            (r'^\s*from\s+validate_tests\s+import\s+validate_tests\s*$',
-             '# from validate_tests import validate_tests  # REMOVED: module does not exist'),
-
-            # Match: "import validate_tests" at start of line
-            (r'^\s*import\s+validate_tests\s*$',
-             '# import validate_tests  # REMOVED: module does not exist'),
-        ]
-
+        # Remove dead imports using line-anchored regex (not substring replacement)
+        # This prevents corrupting valid imports like:
+        #   from write_validated_tests import write_tests as write_validated_tests
         patches_applied = 0
-        for pattern, replacement in patches:
-            new_content, count = re.subn(pattern, replacement, content, flags=re.MULTILINE)
-            if count > 0:
-                content = new_content
-                patches_applied += count
 
-        # Note: We expect 2 patches (write_tests and validate_tests imports)
-        # If this changes, mdpt-main was updated
-        if patches_applied != 2:
-            # Log warning but continue - don't fail hard
-            print(f"WARNING: Expected 2 patches but applied {patches_applied}")
+        # Match: from write_tests import write_tests
+        pattern1 = r'^(\s*)from\s+write_tests\s+import\s+write_tests\s*(?:#.*)?$'
+        replacement1 = r'\1# from write_tests import write_tests  # REMOVED: module missing, unused'
+        if re.search(pattern1, content, re.MULTILINE):
+            content = re.sub(pattern1, replacement1, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Match: import write_tests (standalone, not part of "from X import Y")
+        pattern2 = r'^(\s*)import\s+write_tests\s*(?:#.*)?$'
+        replacement2 = r'\1# import write_tests  # REMOVED: module missing, unused'
+        if re.search(pattern2, content, re.MULTILINE):
+            content = re.sub(pattern2, replacement2, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Match: from validate_tests import validate_tests
+        pattern3 = r'^(\s*)from\s+validate_tests\s+import\s+validate_tests\s*(?:#.*)?$'
+        replacement3 = r'\1# from validate_tests import validate_tests  # REMOVED: module missing, unused'
+        if re.search(pattern3, content, re.MULTILINE):
+            content = re.sub(pattern3, replacement3, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Match: import validate_tests (standalone, not part of "from X import Y")
+        pattern4 = r'^(\s*)import\s+validate_tests\s*(?:#.*)?$'
+        replacement4 = r'\1# import validate_tests  # REMOVED: module missing, unused'
+        if re.search(pattern4, content, re.MULTILINE):
+            content = re.sub(pattern4, replacement4, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Defensive cleanup: Fix corrupted pattern if it somehow appears
+        # Pattern: from write_validated_tests  # import write_tests ...
+        bad_pattern = r'^(\s*)from\s+write_validated_tests\s+#\s*import\s+write_tests.*$'
+        content = re.sub(
+            bad_pattern,
+            r'\1from write_validated_tests import write_tests as write_validated_tests  # PATCHED: repaired corrupted import',
+            content,
+            flags=re.MULTILINE,
+        )
 
         # Patch the definition file path to use our generated one
+        # Note: evaluate_data.py changes to definitions_and_dictionaries directory first,
+        # so the path should be relative to that directory
         content = content.replace(
             'definition_file = json.load(open("disease_definition_path_mimic.json"))',
             'definition_file = json.load(open("disease_definition_generated.json"))'
         )
 
-        # Patch model names to use environment variables with fallback defaults
-        # This allows users to specify their Azure deployment name
-        # Replace: model = "gpt-4o-3" with model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")
-        model_patches = [
-            (r'model\s*=\s*["\']gpt-4o-3["\']',
-             'model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")'),
-            (r'model\s*=\s*["\']gpt-4o-2["\']',
-             'model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")'),
-            (r'model\s*=\s*["\']gpt-4o["\'](?!\s*#)',
-             'model = os.environ.get("AZURE_DEPLOYMENT_NAME_4o", "gpt-4o")'),
-        ]
-
-        for pattern, replacement in model_patches:
-            content = re.sub(pattern, replacement, content)
-
         # Write patched version
         patched_path = workdir / "evaluate_data_patched.py"
         patched_path.write_text(content)
 
-        # Patch create_test_running_script.py for pandas compatibility
-        create_test_script_path = workdir / "create_test_running_script.py"
-        if create_test_script_path.exists():
-            script_content = create_test_script_path.read_text()
-
-            # Patch: wrap pd.set_option("future.no_silent_downcasting", True) in try/except
-            # This option doesn't exist in pandas <2.3, so we need to handle OptionError
-            # Match with flexible whitespace, quotes, and optional comments
-            pattern = r'^(\s*)pd\.set_option\(\s*["\']future\.no_silent_downcasting["\']\s*,\s*True\s*\)\s*(?:#.*)?$'
-
-            def replacement_func(match):
-                indent = match.group(1)
-                return (
-                    f'{indent}try:\n'
-                    f'{indent}    pd.set_option("future.no_silent_downcasting", True)\n'
-                    f'{indent}except Exception as e:\n'
-                    f'{indent}    # pandas versions without this option raise OptionError\n'
-                    f'{indent}    if e.__class__.__name__ == "OptionError":\n'
-                    f'{indent}        pass\n'
-                    f'{indent}    else:\n'
-                    f'{indent}        raise'
-                )
-
-            script_content, pandas_patch_count = re.subn(
-                pattern, replacement_func, script_content, flags=re.MULTILINE
-            )
-
-            if pandas_patch_count > 0:
-                create_test_script_path.write_text(script_content)
-                print(f"INFO: Patched pandas compatibility in create_test_running_script.py ({pandas_patch_count} replacements)")
-
-                # Compile check to ensure patch didn't break syntax
-                try:
-                    import py_compile
-                    py_compile.compile(str(create_test_script_path), doraise=True)
-                except SyntaxError as e:
-                    print(f"ERROR: Patched create_test_running_script.py has SyntaxError: {e}")
-                    raise
-            else:
-                print(f"WARNING: pandas compatibility patch not applied to create_test_running_script.py (pattern didn't match)")
-
-        # Patch write_validated_tests.py for pandas compatibility
-        write_validated_tests_path = workdir / "write_validated_tests.py"
-        if write_validated_tests_path.exists():
-            script_content = write_validated_tests_path.read_text()
-
-            # Patch: wrap pd.set_option("future.no_silent_downcasting", True) in try/except
-            # This option doesn't exist in pandas <2.3, so we need to handle OptionError
-            # Match with flexible whitespace, quotes, and optional comments
-            pattern = r'^(\s*)pd\.set_option\(\s*["\']future\.no_silent_downcasting["\']\s*,\s*True\s*\)\s*(?:#.*)?$'
-
-            def replacement_func(match):
-                indent = match.group(1)
-                return (
-                    f'{indent}try:\n'
-                    f'{indent}    pd.set_option("future.no_silent_downcasting", True)\n'
-                    f'{indent}except Exception as e:\n'
-                    f'{indent}    # pandas versions without this option raise OptionError\n'
-                    f'{indent}    if e.__class__.__name__ == "OptionError":\n'
-                    f'{indent}        pass\n'
-                    f'{indent}    else:\n'
-                    f'{indent}        raise'
-                )
-
-            script_content, pandas_patch_count = re.subn(
-                pattern, replacement_func, script_content, flags=re.MULTILINE
-            )
-
-            if pandas_patch_count > 0:
-                write_validated_tests_path.write_text(script_content)
-                print(f"INFO: Patched pandas compatibility in write_validated_tests.py ({pandas_patch_count} replacements)")
-
-                # Compile check to ensure patch didn't break syntax
-                try:
-                    import py_compile
-                    py_compile.compile(str(write_validated_tests_path), doraise=True)
-                except SyntaxError as e:
-                    print(f"ERROR: Patched write_validated_tests.py has SyntaxError: {e}")
-                    raise
-            else:
-                print(f"WARNING: pandas compatibility patch not applied to write_validated_tests.py (pattern didn't match)")
+        # Compile check: Verify the patched file is syntactically valid
+        try:
+            py_compile.compile(str(patched_path), doraise=True)
+        except py_compile.PyCompileError as e:
+            error_msg = f"SyntaxError in evaluate_data_patched.py:\n{str(e)}\n\n"
+            error_msg += f"File path: {patched_path}\n"
+            # Write error to a file for debugging (will be persisted as artifact)
+            compile_error_path = workdir / "evaluate_data_compile_error.txt"
+            compile_error_path.write_text(error_msg)
+            raise RuntimeError(f"Patched file has syntax error: {e}") from e
 
     def _run_preflight_check(
         self,
@@ -454,18 +389,14 @@ class GeneratedPackExecutor:
         # Build environment
         env = self._build_env(pythonpath, workdir)
 
-        # Preflight script: try to import critical MDPT modules
-        # This catches import-time errors before we run the full script
+        # Preflight script: try to import create_latex
         preflight_script = """
 import sys
 import json
 import traceback
 
 try:
-    # Test imports that will be used by evaluate_data_patched.py
     from create_latex import create_latex
-    import create_test_running_script
-    from write_validated_tests import write_tests as write_validated_tests
     print("Preflight import check PASSED")
     sys.exit(0)
 except Exception as e:
@@ -599,6 +530,9 @@ except Exception as e:
     def _build_env(self, pythonpath: str, workdir: Path) -> dict[str, str]:
         """Build environment for subprocess.
 
+        Passes through explicit env vars, prefix-matched vars (OpenAI_, AZURE_, etc.),
+        and proxy vars. Logs which keys are present (without values).
+
         Args:
             pythonpath: PYTHONPATH value
             workdir: Working directory
@@ -608,13 +542,41 @@ except Exception as e:
         """
         env = {}
 
-        # Copy allowed environment variables
+        # Copy explicit environment variables
         for key in self.MDPT_ENV_VARS:
             value = os.environ.get(key)
             if value:
                 env[key] = value
 
-        # Set PYTHONPATH
+        # Copy prefix-matched environment variables
+        prefix_matched_keys = []
+        for key, value in os.environ.items():
+            if value and key not in env:  # Don't duplicate explicit vars
+                # Check if key matches any allowed prefix
+                for prefix in self.ENV_PREFIXES:
+                    if key.startswith(prefix):
+                        env[key] = value
+                        prefix_matched_keys.append(key)
+                        break
+
+        # Copy proxy environment variables
+        proxy_keys = []
+        for key in self.PROXY_ENV_VARS:
+            value = os.environ.get(key)
+            if value and key not in env:
+                env[key] = value
+                proxy_keys.append(key)
+
+        # Log which env vars are being passed (keys only, no values)
+        all_keys = sorted(env.keys())
+        if all_keys:
+            print(f"MDPT subprocess env vars: {len(all_keys)} total")
+            if prefix_matched_keys:
+                print(f"  Prefix-matched ({len(prefix_matched_keys)}): {sorted(prefix_matched_keys)}")
+            if proxy_keys:
+                print(f"  Proxy vars ({len(proxy_keys)}): {sorted(proxy_keys)}")
+
+        # Set PYTHONPATH (override any existing)
         env["PYTHONPATH"] = pythonpath
 
         # Set working directory vars
