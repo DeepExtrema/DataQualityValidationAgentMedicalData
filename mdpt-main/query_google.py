@@ -165,8 +165,24 @@ def query_google(query: str) -> dict[str, Any]:
     
     # Make the API call
     response = requests.get(endpoint, params=params, timeout=30)
-    response.raise_for_status()
-    
+
+    # Handle rate limit errors gracefully
+    try:
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        if response.status_code == 429:
+            # Rate limit exceeded - return empty results
+            print(f"[Google Search] Rate limit exceeded (429). Returning empty results.")
+            remaining = limiter.get_remaining()
+            return {
+                "webPages": {
+                    "value": []
+                }
+            }
+        else:
+            # Re-raise other HTTP errors
+            raise
+
     result = response.json()
 
     # Log usage info

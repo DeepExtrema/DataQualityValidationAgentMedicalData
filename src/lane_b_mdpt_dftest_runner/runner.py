@@ -48,7 +48,7 @@ class MDPTRunnerImpl:
         curated_packs_dir: str | Path | None = None,
         mdpt_repo_path: str | Path | None = None,
         artifact_store: LocalArtifactStore | None = None,
-        timeout_seconds: int = 300,
+        timeout_seconds: int = 1200,  # Increased to 1200 (20 minutes) for LLM calls
     ) -> None:
         """Initialize the runner.
 
