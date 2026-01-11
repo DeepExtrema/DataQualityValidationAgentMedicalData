@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -127,6 +128,34 @@ class GeneratedPackExecutor:
 
             # Apply patches
             self._apply_patches(workdir)
+
+            # Validate patched file has valid Python syntax
+            patched_path = workdir / "evaluate_data_patched.py"
+            if patched_path.exists():
+                compile_result = subprocess.run(
+                    [sys.executable, "-m", "py_compile", str(patched_path)],
+                    cwd=workdir,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+
+                if compile_result.returncode != 0:
+                    # Save compilation errors
+                    self._store.put_text(
+                        f"{artifact_root}/evaluate_data_compile_stderr.log",
+                        compile_result.stderr
+                    )
+                    self._store.put_text(
+                        f"{artifact_root}/evaluate_data_compile_stdout.log",
+                        compile_result.stdout
+                    )
+
+                    return GeneratedPackResult(
+                        status="ERROR",
+                        error_message="Patched MDPT script failed to compile (SyntaxError). See evaluate_data_compile_stderr.log",
+                        workdir=workdir,
+                    )
 
             # Run preflight import check
             preflight_result = self._run_preflight_check(workdir, artifact_root)
@@ -262,26 +291,39 @@ class GeneratedPackExecutor:
         content = evaluate_data_path.read_text()
         original_content = content
 
-        # Remove dead imports (4 lines total)
+        # Remove dead imports using regex (matches full lines only to avoid partial replacements)
+        # These modules don't exist: write_tests, validate_tests
+        # We must NOT touch: write_validated_tests, validate_test_suggestions
         patches = [
-            ("from write_tests import write_tests", "# from write_tests import write_tests  # PATCHED: dead import"),
-            ("import write_tests", "# import write_tests  # PATCHED: dead import"),
-            ("from validate_tests import validate_tests", "# from validate_tests import validate_tests  # PATCHED: dead import"),
-            ("import validate_tests", "# import validate_tests  # PATCHED: dead import"),
+            # Match: "from write_tests import write_tests" at start of line (NOT write_validated_tests)
+            (r'^\s*from\s+write_tests\s+import\s+write_tests\s*$',
+             '# from write_tests import write_tests  # REMOVED: module does not exist'),
+
+            # Match: "import write_tests" at start of line
+            (r'^\s*import\s+write_tests\s*$',
+             '# import write_tests  # REMOVED: module does not exist'),
+
+            # Match: "from validate_tests import validate_tests" at start of line (NOT validate_test_suggestions)
+            (r'^\s*from\s+validate_tests\s+import\s+validate_tests\s*$',
+             '# from validate_tests import validate_tests  # REMOVED: module does not exist'),
+
+            # Match: "import validate_tests" at start of line
+            (r'^\s*import\s+validate_tests\s*$',
+             '# import validate_tests  # REMOVED: module does not exist'),
         ]
 
         patches_applied = 0
-        for old_line, new_line in patches:
-            if old_line in content:
-                content = content.replace(old_line, new_line)
-                patches_applied += 1
+        for pattern, replacement in patches:
+            new_content, count = re.subn(pattern, replacement, content, flags=re.MULTILINE)
+            if count > 0:
+                content = new_content
+                patches_applied += count
 
-        # Verify we applied exactly 4 patches
-        # (evaluate_data.py has all 4 dead imports)
-        # If this assertion fails, mdpt-main changed
-        if patches_applied != 4:
+        # Note: We expect 2 patches (write_tests and validate_tests imports)
+        # If this changes, mdpt-main was updated
+        if patches_applied != 2:
             # Log warning but continue - don't fail hard
-            print(f"WARNING: Expected 4 patches but applied {patches_applied}")
+            print(f"WARNING: Expected 2 patches but applied {patches_applied}")
 
         # Patch the definition file path to use our generated one
         content = content.replace(
