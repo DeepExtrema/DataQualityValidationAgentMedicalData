@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import os
+import py_compile
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +48,7 @@ class GeneratedPackExecutor:
     """
 
     # Environment variables that should be passed through to MDPT subprocess
+    # Note: Additional vars matching allowed prefixes are also passed (see _build_env)
     MDPT_ENV_VARS = frozenset([
         # OpenAI / Azure OpenAI
         "OPENAI_API_KEY",
@@ -67,6 +70,27 @@ class GeneratedPackExecutor:
         "TMPDIR",
         "TMP",
         "TEMP",
+    ])
+
+    # Prefixes for environment variables that should be passed through
+    ENV_PREFIXES = frozenset([
+        "OPENAI_",
+        "AZURE_",
+        "AZURE_OPENAI_",
+        "GOOGLE_",
+        "BING_",
+        "SERP_",
+        "ANTHROPIC_",
+    ])
+
+    # Proxy environment variables (case-insensitive matching)
+    PROXY_ENV_VARS = frozenset([
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "no_proxy",
     ])
 
     def __init__(
@@ -125,8 +149,20 @@ class GeneratedPackExecutor:
             # Create disease definition files
             self._create_disease_definition(workdir)
 
-            # Apply patches
-            self._apply_patches(workdir)
+            # Apply patches (may raise RuntimeError if compile check fails)
+            try:
+                self._apply_patches(workdir)
+            except RuntimeError as e:
+                # Compile error detected - persist artifacts and return error
+                compile_error_path = workdir / "evaluate_data_compile_error.txt"
+                if compile_error_path.exists():
+                    error_content = compile_error_path.read_text()
+                    self._store.put_text(f"{artifact_root}/evaluate_data_compile_error.txt", error_content)
+                return GeneratedPackResult(
+                    status="ERROR",
+                    error_message=f"Patching failed: {e}",
+                    workdir=workdir,
+                )
 
             # Run preflight import check
             preflight_result = self._run_preflight_check(workdir, artifact_root)
@@ -243,16 +279,22 @@ class GeneratedPackExecutor:
     def _apply_patches(self, workdir: Path) -> None:
         """Apply patches to staged files to remove dead imports and use generated config.
 
+        Uses line-anchored regex to match only complete import lines, preventing
+        corruption of valid imports that contain these strings as substrings.
+
         Patch C: Remove dead imports from evaluate_data.py:
         - from write_tests import write_tests
-        - import write_tests
+        - import write_tests (standalone only)
         - from validate_tests import validate_tests
-        - import validate_tests
+        - import validate_tests (standalone only)
 
         Patch D: Change definition file to use generated one
 
         Args:
             workdir: Temporary work directory
+
+        Raises:
+            RuntimeError: If patched file has syntax errors (compile check fails)
         """
         evaluate_data_path = workdir / "evaluate_data.py"
 
@@ -260,30 +302,53 @@ class GeneratedPackExecutor:
             return
 
         content = evaluate_data_path.read_text()
-        original_content = content
 
-        # Remove dead imports (4 lines total)
-        patches = [
-            ("from write_tests import write_tests", "# from write_tests import write_tests  # PATCHED: dead import"),
-            ("import write_tests", "# import write_tests  # PATCHED: dead import"),
-            ("from validate_tests import validate_tests", "# from validate_tests import validate_tests  # PATCHED: dead import"),
-            ("import validate_tests", "# import validate_tests  # PATCHED: dead import"),
-        ]
-
+        # Remove dead imports using line-anchored regex (not substring replacement)
+        # This prevents corrupting valid imports like:
+        #   from write_validated_tests import write_tests as write_validated_tests
         patches_applied = 0
-        for old_line, new_line in patches:
-            if old_line in content:
-                content = content.replace(old_line, new_line)
-                patches_applied += 1
 
-        # Verify we applied exactly 4 patches
-        # (evaluate_data.py has all 4 dead imports)
-        # If this assertion fails, mdpt-main changed
-        if patches_applied != 4:
-            # Log warning but continue - don't fail hard
-            print(f"WARNING: Expected 4 patches but applied {patches_applied}")
+        # Match: from write_tests import write_tests
+        pattern1 = r'^(\s*)from\s+write_tests\s+import\s+write_tests\s*(?:#.*)?$'
+        replacement1 = r'\1# from write_tests import write_tests  # REMOVED: module missing, unused'
+        if re.search(pattern1, content, re.MULTILINE):
+            content = re.sub(pattern1, replacement1, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Match: import write_tests (standalone, not part of "from X import Y")
+        pattern2 = r'^(\s*)import\s+write_tests\s*(?:#.*)?$'
+        replacement2 = r'\1# import write_tests  # REMOVED: module missing, unused'
+        if re.search(pattern2, content, re.MULTILINE):
+            content = re.sub(pattern2, replacement2, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Match: from validate_tests import validate_tests
+        pattern3 = r'^(\s*)from\s+validate_tests\s+import\s+validate_tests\s*(?:#.*)?$'
+        replacement3 = r'\1# from validate_tests import validate_tests  # REMOVED: module missing, unused'
+        if re.search(pattern3, content, re.MULTILINE):
+            content = re.sub(pattern3, replacement3, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Match: import validate_tests (standalone, not part of "from X import Y")
+        pattern4 = r'^(\s*)import\s+validate_tests\s*(?:#.*)?$'
+        replacement4 = r'\1# import validate_tests  # REMOVED: module missing, unused'
+        if re.search(pattern4, content, re.MULTILINE):
+            content = re.sub(pattern4, replacement4, content, flags=re.MULTILINE)
+            patches_applied += 1
+
+        # Defensive cleanup: Fix corrupted pattern if it somehow appears
+        # Pattern: from write_validated_tests  # import write_tests ...
+        bad_pattern = r'^(\s*)from\s+write_validated_tests\s+#\s*import\s+write_tests.*$'
+        content = re.sub(
+            bad_pattern,
+            r'\1from write_validated_tests import write_tests as write_validated_tests  # PATCHED: repaired corrupted import',
+            content,
+            flags=re.MULTILINE,
+        )
 
         # Patch the definition file path to use our generated one
+        # Note: evaluate_data.py changes to definitions_and_dictionaries directory first,
+        # so the path should be relative to that directory
         content = content.replace(
             'definition_file = json.load(open("disease_definition_path_mimic.json"))',
             'definition_file = json.load(open("disease_definition_generated.json"))'
@@ -292,6 +357,17 @@ class GeneratedPackExecutor:
         # Write patched version
         patched_path = workdir / "evaluate_data_patched.py"
         patched_path.write_text(content)
+
+        # Compile check: Verify the patched file is syntactically valid
+        try:
+            py_compile.compile(str(patched_path), doraise=True)
+        except py_compile.PyCompileError as e:
+            error_msg = f"SyntaxError in evaluate_data_patched.py:\n{str(e)}\n\n"
+            error_msg += f"File path: {patched_path}\n"
+            # Write error to a file for debugging (will be persisted as artifact)
+            compile_error_path = workdir / "evaluate_data_compile_error.txt"
+            compile_error_path.write_text(error_msg)
+            raise RuntimeError(f"Patched file has syntax error: {e}") from e
 
     def _run_preflight_check(
         self,
@@ -454,6 +530,9 @@ except Exception as e:
     def _build_env(self, pythonpath: str, workdir: Path) -> dict[str, str]:
         """Build environment for subprocess.
 
+        Passes through explicit env vars, prefix-matched vars (OpenAI_, AZURE_, etc.),
+        and proxy vars. Logs which keys are present (without values).
+
         Args:
             pythonpath: PYTHONPATH value
             workdir: Working directory
@@ -463,13 +542,41 @@ except Exception as e:
         """
         env = {}
 
-        # Copy allowed environment variables
+        # Copy explicit environment variables
         for key in self.MDPT_ENV_VARS:
             value = os.environ.get(key)
             if value:
                 env[key] = value
 
-        # Set PYTHONPATH
+        # Copy prefix-matched environment variables
+        prefix_matched_keys = []
+        for key, value in os.environ.items():
+            if value and key not in env:  # Don't duplicate explicit vars
+                # Check if key matches any allowed prefix
+                for prefix in self.ENV_PREFIXES:
+                    if key.startswith(prefix):
+                        env[key] = value
+                        prefix_matched_keys.append(key)
+                        break
+
+        # Copy proxy environment variables
+        proxy_keys = []
+        for key in self.PROXY_ENV_VARS:
+            value = os.environ.get(key)
+            if value and key not in env:
+                env[key] = value
+                proxy_keys.append(key)
+
+        # Log which env vars are being passed (keys only, no values)
+        all_keys = sorted(env.keys())
+        if all_keys:
+            print(f"MDPT subprocess env vars: {len(all_keys)} total")
+            if prefix_matched_keys:
+                print(f"  Prefix-matched ({len(prefix_matched_keys)}): {sorted(prefix_matched_keys)}")
+            if proxy_keys:
+                print(f"  Proxy vars ({len(proxy_keys)}): {sorted(proxy_keys)}")
+
+        # Set PYTHONPATH (override any existing)
         env["PYTHONPATH"] = pythonpath
 
         # Set working directory vars
